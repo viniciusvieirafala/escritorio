@@ -59,7 +59,7 @@ window.Lousa = (() => {
   function muda(id) { const i = itens.get(id); if (i) op.canal.muda(id, i.d).catch(erro); }
   function tira(id) { itens.delete(id); if (sel === id) sel = null; pinta(); op.canal.tira(id).catch(erro); }
   async function le() { try { const l = await op.canal.le(); const novo = new Map(l.map(r => [r.id, { id: r.id, ordem: r.ordem, d: r.dados }])); if (!cx || pega) return; itens = novo; pinta(); } catch (e) { if (cx) op.toast('Não consegui abrir os desenhos da lousa agora.'); } }
-  function veio(m) { if (!cx) return; if (m.tipo === 'rele') return le(); if (m.tipo === 'tira') { itens.delete(m.id); if (sel === m.id) sel = null; } else if (!(pega && sel === m.id)) itens.set(m.id, { id: m.id, ordem: m.ordem, d: m.dados }); pinta(); }
+  function veio(m) { if (!cx) return; if (m.tipo === 'rele') return le(); if (!m.id) return; if (m.tipo === 'tira') { itens.delete(m.id); if (sel === m.id) sel = null; } else if (!(pega && sel === m.id)) itens.set(m.id, { id: m.id, ordem: m.ordem, d: m.dados }); pinta(); }
 
   // ---------- mouse, dedo e caneta ----------
   const pt = e => { const r = cv.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * LW), Math.round((e.clientY - r.top) / r.height * LH)]; };

@@ -116,21 +116,33 @@
   window.claude = { use: async n => ({ db, user, assets, dictation })[n] || null };
 
   // ---------- mapa ao vivo: presença, passos e recados diretos ----------
-  window.canalVivo = window.CANAL_TESTE ? () => window.CANAL_TESTE(sb, () => eu) : () => {
-    const privado = { config: { private: true } }; let c = null;
+  // dois canais: 'escritorio' só para a equipe (e visitante liberado) e 'visitas', que só fala de quem está na área dos visitantes
+  window.canalVivo = () => {
+    const privado = { config: { private: true } }, sou = papel === 'visita'; let O = null, V = null, f = null, ult = null, naV = 0, vez = Promise.resolve(), pO = [], pV = [];
+    const canalDe = (n, poe, st) => { const c = sb.channel(n, { config: { private: true, presence: { key: crypto.randomUUID() }, broadcast: { self: false } } }); c.on('presence', { event: 'sync' }, () => { poe(Object.values(c.presenceState()).map(l => l[l.length - 1])); f.gente([...pO, ...pV]); }).on('broadcast', { event: 'anda' }, m => f.anda(m.payload)).subscribe(st); return c; };
+    const dentro = o => sou || !!o && Mapa.area(o.x, o.y) === 'visitas';
+    const portao = () => vez = vez.then(async () => {
+      if (!ult || !V) return; if (dentro(ult)) { if (!sou && Date.now() - naV > 240000) { certo(await sb.rpc('recebe', { sim: true })); naV = Date.now(); } await V.track(ult); }
+      else if (naV) { naV = 0; await V.untrack(); await sb.rpc('recebe', { sim: false }); }
+    }).catch(() => { naV = 0; });
     return {
-      async liga(f) {
+      async liga(g) {
+        f = g;
         await sb.realtime.setAuth();
         sb.channel('caixa:' + eu, privado).on('broadcast', { event: 'recado' }, m => f.recado(m.payload)).subscribe();
-        c = sb.channel('escritorio', { config: { private: true, presence: { key: crypto.randomUUID() }, broadcast: { self: false } } });
-        c.on('presence', { event: 'sync' }, () => f.gente(Object.values(c.presenceState()).map(l => l[l.length - 1]))).on('broadcast', { event: 'anda' }, m => f.anda(m.payload)).subscribe(s => f.ligado(s === 'SUBSCRIBED'));
+        V = canalDe('visitas', l => { pV = l; }, s => { const ok = s === 'SUBSCRIBED'; if (sou) f.ligado(ok); else if (ok) portao(); });
+        if (!sou) O = canalDe('escritorio', l => { pO = l; }, s => f.ligado(s === 'SUBSCRIBED'));
+        setInterval(() => { if (naV) portao(); }, 60000);
       },
-      estado: o => c.track(o), anda: o => c.send({ type: 'broadcast', event: 'anda', payload: o }),
+      // visitante liberado passa a ver o escritório; sem a liberação, o canal fecha
+      escritorio: sim => { if (!sou || !!O === sim) return; if (sim) O = canalDe('escritorio', l => { pO = l; }, () => { }); else { sb.removeChannel(O); O = null; pO = []; f.gente([...pV]); } },
+      estado: o => { ult = o; if (O && !sou) O.track(o); portao(); },
+      anda: o => { const p = { type: 'broadcast', event: 'anda', payload: o }, era = dentro(ult); if (ult) ult = { ...ult, x: o.x, y: o.y }; if (O && !sou) O.send(p); if (dentro(o) !== era) portao(); else if (V && dentro(o)) V.send(p); },
       avisa: async (para, tipo, dados) => certo(await sb.rpc('avisa', { para, tipo, dados })), quem: async () => certo(await sb.rpc('quem_esta')),
-      lousa: {
-        le: async () => certo(await sb.from('lousa').select('id,ordem,dados').order('ordem').limit(1000)), poe: async (id, dados) => certo(await sb.from('lousa').insert({ id, dados })), muda: async (id, dados) => certo(await sb.from('lousa').update({ dados }).eq('id', id)), tira: async id => certo(await sb.from('lousa').delete().eq('id', id)), limpa: async () => certo(await sb.from('lousa').delete().gte('ordem', 0)),
-        ouve: f => { const k = sb.channel('lousa').on('postgres_changes', { event: '*', schema: 'public', table: 'lousa' }, m => f(m.errors && m.errors.length ? { tipo: 'rele' } : m.eventType === 'DELETE' ? { tipo: 'tira', id: m.old.id } : m.new.dados ? { id: m.new.id, ordem: m.new.ordem, dados: m.new.dados } : { tipo: 'rele' })).subscribe(s => { if (s === 'SUBSCRIBED') f({ tipo: 'rele' }); }); return () => sb.removeChannel(k); }
-      }, salaVisita: async (quem, pode) => certo(await sb.rpc('sala_visita', { quem, pode }))
+      lousa: sala => ({
+        le: async () => certo(await sb.from('lousa').select('id,ordem,dados').eq('sala', sala).order('ordem').limit(1000)), poe: async (id, dados) => certo(await sb.from('lousa').insert({ id, dados, sala })), muda: async (id, dados) => certo(await sb.from('lousa').update({ dados }).eq('id', id)), tira: async id => certo(await sb.from('lousa').delete().eq('id', id)), limpa: async () => certo(await sb.from('lousa').delete().eq('sala', sala)),
+        ouve: f => { const k = sb.channel('lousa').on('postgres_changes', { event: '*', schema: 'public', table: 'lousa' }, m => f(m.errors && m.errors.length ? { tipo: 'rele' } : m.eventType === 'DELETE' ? { tipo: 'tira', id: m.old.id } : m.new.sala && m.new.sala !== sala ? {} : m.new.dados ? { id: m.new.id, ordem: m.new.ordem, dados: m.new.dados } : { tipo: 'rele' })).subscribe(s => { if (s === 'SUBSCRIBED') f({ tipo: 'rele' }); }); return () => sb.removeChannel(k); }
+      }), salaVisita: async (quem, pode) => certo(await sb.rpc('sala_visita', { quem, pode })), passe: async (quem, pode) => certo(await sb.rpc('passe_visita', { quem, pode }))
     };
   };
   // convites de visitante: só o gestor lê e escreve; no banco fica só a marca do código
@@ -138,8 +150,10 @@
   const sorteia = () => { const L = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let c = ''; while (c.length < 10) { const n = crypto.getRandomValues(new Uint8Array(1))[0]; if (n < 248) c += L[n % 31]; } return c; };
   window.visitasWeb = {
     lista: async () => certo(await sb.from('visitas').select('vaga,nome,expira').order('vaga')),
-    gera: async (vaga, dias) => { const c = sorteia(); certo(await sb.from('visitas').update({ hash: await marca(c), expira: new Date(Date.now() + dias * 864e5).toISOString(), nome: '', sala: false }).eq('vaga', vaga)); return location.origin + location.pathname + '#visita=' + c; },
-    encerra: async vaga => certo(await sb.from('visitas').update({ hash: null, expira: new Date(0).toISOString(), nome: '', sala: false }).eq('vaga', vaga))
+    gera: async (vaga, dias) => { const c = sorteia(); certo(await sb.from('visitas').update({ hash: await marca(c), expira: new Date(Date.now() + dias * 864e5).toISOString(), nome: '', sala: false, passe: false }).eq('vaga', vaga)); return location.origin + location.pathname + '#visita=' + c; },
+    encerra: async vaga => certo(await sb.from('visitas').update({ hash: null, expira: new Date(0).toISOString(), nome: '', sala: false, passe: false }).eq('vaga', vaga)),
+    // visita nova não vê o que a visita anterior escreveu; os avisos da equipe no mural ficam
+    limpa: async () => { certo(await sb.from('lousa').delete().eq('sala', 'visitas')); const l = [...banco].filter(([k, v]) => k.startsWith('esp/visitas.ideia.') || k.startsWith('esp/visitas.mural.') && / \(visitante\)$/.test(v.dados.nome || '')).map(x => x[0]); for (let i = 0; i < l.length; i += 60) certo(await sb.from('docs').delete().in('path', l.slice(i, i + 60))); tenta(); }
   };
 
   // ---------- tela de entrada ----------
@@ -179,7 +193,7 @@
   async function abreVisita() {
     const { data: { session } } = await sb.auth.getSession(); if (!session) return telaVisita();
     const r = await sb.rpc('quem_sou'); if (r.error || r.data !== 'visita') { await sb.auth.signOut({ scope: 'local' }); return telaVisita(r.error ? '' : 'Sua visita terminou. Obrigado por vir!'); }
-    if (aberto) return; aberto = true; eu = session.user.id; papel = 'visita'; const t = $('#porta'); if (t) t.remove(); $('#app').hidden = false; await poe('visita.js?v=8'); setInterval(confere, 30000);
+    if (aberto) return; aberto = true; eu = session.user.id; papel = 'visita'; const t = $('#porta'); if (t) t.remove(); $('#app').hidden = false; tenta(); await poe('espaco.js?v=9'); await poe('visita.js?v=9'); aoVivo(); setInterval(confere, 30000);
   }
   const poe = src => new Promise((ok, nao) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = nao; document.body.append(s); });
   let aberto = false;
@@ -190,10 +204,11 @@
     if (r.error) { if (r.status === 401 || r.error.code === 'PGRST301' || r.error.code === 'PGRST303') { await sb.auth.signOut({ scope: 'local' }); return tela(''); } return tela('', 'Sem ligação com o servidor. Veja a internet e tente de novo.'); }
     if (!r.data || r.data === 'visita') return tela('fora'); if (aberto) return; aberto = true; eu = session.user.id; papel = r.data;
     try { await atualiza(); } catch (e) { aberto = false; return tela('', 'Sem ligação com o servidor. Veja a internet e tente de novo.'); }
-    const t = $('#porta'); if (t) t.remove(); $('#app').hidden = false; await poe('chat.js?v=8'); await poe('app.js?v=8'); aoVivo();
+    const t = $('#porta'); if (t) t.remove(); $('#app').hidden = false; await poe('chat.js?v=9'); await poe('espaco.js?v=9'); await poe('app.js?v=9'); aoVivo();
   }
   // pede ao servidor para ler o Bling; a chave do Bling nunca passa por aqui
   window.mentorWeb = async corpo => { const { data: { session } } = await sb.auth.getSession(); const r = await fetch(URL_ + '/functions/v1/mentor', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CHAVE, Authorization: 'Bearer ' + (session ? session.access_token : '') }, body: JSON.stringify(corpo) }); return r.json(); };
+  window.leadsWeb = async () => { const { data: { session } } = await sb.auth.getSession(); const r = await fetch(URL_ + '/functions/v1/leads', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CHAVE, Authorization: 'Bearer ' + (session ? session.access_token : '') }, body: '{}' }); return r.json(); };
   window.blingWeb = async acao => { const { data: { session } } = await sb.auth.getSession(); const r = await fetch(URL_ + '/functions/v1/bling', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CHAVE, Authorization: 'Bearer ' + (session ? session.access_token : '') }, body: JSON.stringify({ acao }) }); return r.json(); };
   // gera o código que o gestor manda para a pessoa; no banco fica só a marca dele, nunca o código
   window.geraCodigo = async (pid, painel) => {

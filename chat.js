@@ -9,7 +9,7 @@ window.fazChat = ({ $, h, S, P, DEP, eu, meuUid, meuDep, chefe, gestor, temLogin
   const leem = s => s === 'todos' ? 'Toda a equipe da loja lê.' : s.startsWith('dep:') ? (s === 'dep:vendas' ? 'Só a equipe de Vendas lê.' : `Só o departamento e o ${chefe().name} leem.`) : `Só você e ${quem(outro(s)).name} leem.`;
   const da = s => [...msgs.values()].filter(m => m.sala === s).sort((a, b) => a.ordem - b.ordem);
   const novas = s => da(s).filter(m => m.de !== u() && m.ordem > (lidos[s] || 0)).length;
-  const deps = () => gestor() ? Object.keys(DEP).filter(d => d === 'vendas' || pessoas(d).some(p => p.uid)) : [meuDep()];
+  const fora = d => !!(DEP[d] || {}).ext, deps = () => gestor() ? Object.keys(DEP).filter(d => d === 'vendas' || pessoas(d).some(p => p.uid)) : [meuDep()];
   const gente = () => S.people.filter(p => !p.futuro && p.id !== eu() && (p.gestor || temLogin(p)));
   const fechado = vendoComo;
   const total = () => fechado() ? 0 : [...new Set([...msgs.values()].map(m => m.sala))].reduce((a, s) => a + novas(s), 0);
@@ -28,7 +28,7 @@ window.fazChat = ({ $, h, S, P, DEP, eu, meuUid, meuDep, chefe, gestor, temLogin
   };
   function lista() {
     const meu = meuDep(), l = gente(), a = l.filter(p => p.dep === meu), b = l.filter(p => p.dep !== meu), gr = t => `<i class="c-gr" aria-hidden="true">${t}</i>`;
-    return `<h3>Grupos</h3>${deps().map(d => item('dep:' + d, gr(nomeDep(d)[0]), 'Equipe: ' + nomeDep(d), 'Nenhuma mensagem ainda')).join('')}${item('todos', gr('T'), 'Todos os departamentos', 'Nenhuma mensagem ainda')}<h3>Da minha equipe</h3>${a.map(pess).join('') || '<p class="mut">Ninguém mais por aqui.</p>'}<h3>De outros departamentos</h3>${b.map(pess).join('') || '<p class="mut">Ninguém mais por aqui.</p>'}`;
+    return `<h3>Grupos</h3>${deps().map(d => item('dep:' + d, gr(nomeDep(d)[0]), 'Equipe: ' + nomeDep(d), 'Nenhuma mensagem ainda')).join('')}${!gestor() && fora(meuDep()) ? '' : item('todos', gr('T'), 'Todos os departamentos', 'Nenhuma mensagem ainda')}<h3>Da minha equipe</h3>${a.map(pess).join('') || '<p class="mut">Ninguém mais por aqui.</p>'}<h3>De outros departamentos</h3>${b.map(pess).join('') || '<p class="mut">Ninguém mais por aqui.</p>'}`;
   }
   const balao = (m, i, l) => { const eu_ = m.de === u(), junto = i && l[i - 1].de === m.de && new Date(m.em) - new Date(l[i - 1].em) < 3e5; return `<div class="c-m ${eu_ ? 'eu' : ''}">${junto ? '' : `<span class="mut">${eu_ ? 'Você' : h(quem(m.de).name)}, ${hora(m)}</span>`}<p>${h(m.t)}</p>${eu_ ? `<button type="button" class="c-x" data-a="chat-tira" data-id="${h(m.id)}" aria-label="Apagar esta mensagem">Apagar</button>` : ''}</div>`; };
   const tela = () => `<div class="pag">${cab('Chat', 'Converse com a sua equipe e com os outros departamentos.')}<div id="chat"></div></div>`;
