@@ -1,0 +1,225 @@
+// Conversa ao vivo no mapa: voz e vídeo vão direto de um computador para o outro, sem gravar e sem passar pelo banco.
+// Quem é quem vem sempre do servidor (quem_esta e o carimbo dos recados), nunca do que o outro lado diz.
+window.Vivo = (() => {
+  const ICE = [{ urls: 'stun:stun.cloudflare.com:3478' }, { urls: 'stun:stun.l.google.com:19302' }], PERTO = 3, LONGE = 4.6, CHAMA = 30000;
+  const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+  const ls = { get: k => { try { return localStorage.getItem('cdo-' + k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem('cdo-' + k, v); } catch (e) { } } };
+  let T = null, eu = '', op = {}, caixa = null, ligado = false, outro = false, micT = null, camT = null, telaT = null, pedido = null, ampla = false, ultimoSinal = 0, foraDaCadeira = new Map(), negados = new Set();
+  const S = crypto.randomUUID(), meu = { u: '', s: S, t: Date.now(), x: null, y: null, mic: false, cam: false, tela: false, aberto: ls.get('aberto') !== '0' };
+  const gente = new Map(), vivos = new Map(), pares = new Map(), ofertas = new Map(), soltas = new Map(), aceitos = new Map(), espera = new Map(), chamadas = new Map();
+  const g = u => gente.get(u), nome = u => (g(u) || {}).nome || 'Alguém', visita = u => !!(g(u) || {}).visita, euVisita = () => visita(eu);
+  const on = u => vivos.has(u) && gente.has(u), uidDe = id => [...gente.values()].find(p => p.id === id)?.uid;
+  const toast = t => op.toast && op.toast(t);
+
+  // ---------- onde cada um está ----------
+  function pos(u) {
+    const m = op.mapa && op.mapa(), p = g(u), a = m && p && !document.hidden && m.pos(p.id); if (a) return a;
+    const v = u === eu ? meu : vivos.get(u); return v && v.x !== null ? { x: v.x, y: v.y } : null;
+  }
+  const senta = p => !!p && !p.indo && Mapa.sentado(p.x, p.y);
+  const liberado = u => !visita(u) || !!g(u).sala;
+  const aberto = () => meu.aberto && !(op.ocupado && op.ocupado());
+  function deve(u) {
+    if (outro || !ligado || !on(u) || !gente.has(eu)) return false;
+    const a = pos(eu), b = pos(u); if (!a || !b) return false; const sa = senta(a), sb = senta(b);
+    if (sa || sb) return sa && sb && liberado(eu) && liberado(u);
+    const perto = Mapa.lugar(a.x, a.y) === Mapa.lugar(b.x, b.y) && Math.hypot(a.x - b.x, a.y - b.y) <= (pares.has(u) || Date.now() - (ofertas.get(u) || { t: 0 }).t < 15000 ? LONGE : PERTO), k = aceitos.get(u);
+    if (k && perto) k.junto = true; if (k && !perto && k.junto) aceitos.delete(u);
+    return perto && (aceitos.has(u) || (aberto() && vivos.get(u).aberto && visita(u) === euVisita()));
+  }
+
+  // ---------- ligação entre duas pessoas ----------
+  const manda = (u, tipo, dados) => T.avisa(u, tipo, { s: S, ps: (vivos.get(u) || {}).s || null, ...dados }).catch(() => { });
+  const video = () => telaT || camT;
+  function cria(u, k) {
+    const pc = new RTCPeerConnection({ iceServers: ICE, bundlePolicy: 'max-bundle' }), p = { u, k, pc, s: vivos.get(u).s, t: Date.now(), fila: [], ok: false, audio: null, video: null };
+    pares.set(u, p);
+    pc.onicecandidate = e => { if (!e.candidate) return; p.fila.push(e.candidate.toJSON()); clearTimeout(p.ft); p.ft = setTimeout(() => { if (pares.get(u) === p) manda(u, 'rota', { k, c: p.fila.splice(0) }); }, 120); };
+    pc.ontrack = e => {
+      if (e.track.kind === 'audio') { p.audio = p.audio || Object.assign(new Audio(), { autoplay: true }); p.audio.srcObject = new MediaStream([e.track]); toca(p); p.ra = e.receiver; }
+      else { p.video = e.track; e.track.onunmute = pinta; }
+      pinta();
+    };
+    pc.onconnectionstatechange = () => { if (pc.connectionState === 'connected') { p.ok = true; chamadas.delete(u); ajusta(); } if (pc.connectionState === 'failed') falhou(p); pinta(); };
+    return p;
+  }
+  const toca = p => p.audio && p.audio.play().catch(() => { p.mudo = true; pinta(); });
+  async function poe(p) { const [a, v] = p.tr; await Promise.all([a.sender.replaceTrack(micT), v.sender.replaceTrack(video())]); }
+  async function soltaRotas(p) { const l = soltas.get(p.k) || []; soltas.delete(p.k); for (const c of l) await p.pc.addIceCandidate(c).catch(() => { }); }
+  async function chama(u) {
+    const p = cria(u, crypto.randomUUID());
+    try { p.tr = [p.pc.addTransceiver('audio', { direction: 'sendrecv' }), p.pc.addTransceiver('video', { direction: 'sendrecv' })]; await poe(p); await p.pc.setLocalDescription(); manda(u, 'oferta', { k: p.k, sdp: p.pc.localDescription.sdp }); } catch (e) { falhou(p); }
+  }
+  async function responde(u, o) {
+    ofertas.delete(u); const p = cria(u, o.k);
+    try {
+      await p.pc.setRemoteDescription({ type: 'offer', sdp: o.sdp }); p.tr = p.pc.getTransceivers(); p.tr.forEach(t => { t.direction = 'sendrecv'; }); await poe(p); await p.pc.setLocalDescription();
+      manda(u, 'resposta', { k: p.k, sdp: p.pc.localDescription.sdp }); p.pronto = true; await soltaRotas(p);
+    } catch (e) { falhou(p); }
+  }
+  function fecha(u, avisa) { const p = pares.get(u); if (!p) return; pares.delete(u); clearTimeout(p.ft); p.pc.onconnectionstatechange = p.pc.ontrack = p.pc.onicecandidate = null; p.pc.close(); if (p.audio) { p.audio.pause(); p.audio.srcObject = null; } if (avisa) manda(u, 'tchau', { k: p.k }); pinta(); }
+  function falhou(p) {
+    if (pares.get(p.u) !== p) return; const n = p.ok ? 1 : (chamadas.get(p.u) || 0) + 1; chamadas.set(p.u, n); fecha(p.u, true); espera.set(p.u, Date.now() + Math.min(30000, 2000 * n));
+    if (n === 3) toast('A internet de um dos lados não deixou ligar a voz com ' + nome(p.u) + '. Vale tentar em outra rede.');
+  }
+  // reunião cheia: imagem menor para não travar a internet de ninguém
+  function ajusta() {
+    const n = pares.size, max = telaT ? 1200000 : n > 4 ? 180000 : n > 2 ? 350000 : 900000;
+    pares.forEach(p => { if (!p.tr) return; const s = p.tr[1].sender; try { const q = s.getParameters(); if (!q.encodings || !q.encodings.length) return; q.encodings[0].maxBitrate = max; q.encodings[0].scaleResolutionDownBy = telaT ? 1 : n > 4 ? 3 : n > 2 ? 2 : 1; s.setParameters(q).catch(() => { }); } catch (e) { } });
+  }
+  function avalia() {
+    if (!T || !ligado) return;
+    for (const [u, p] of [...pares]) { const v = vivos.get(u); if (!v || v.s !== p.s) fecha(u, false); else if (!deve(u)) fecha(u, true); else if (!p.ok && Date.now() - p.t > 15000) falhou(p); }
+    for (const u of vivos.keys()) {
+      if (pares.has(u) || !deve(u)) continue; const o = ofertas.get(u);
+      if (o && o.s === vivos.get(u).s && Date.now() - o.t < 15000) responde(u, o); else if (eu < u && (espera.get(u) || 0) < Date.now()) chama(u);
+    }
+    const a = pos(eu);
+    pares.forEach(p => { const b = pos(p.u); if (p.audio && a && b) p.audio.volume = senta(a) ? 1 : Math.max(.35, Math.min(1, 1.15 - Math.hypot(a.x - b.x, a.y - b.y) * .17)); });
+    // dois na mesma cadeira: um dos dois troca
+    if (senta(a)) for (const u of vivos.keys()) { const b = pos(u); if (senta(b) && b.x === a.x && b.y === a.y && eu > u) { sentar(); break; } }
+    vigia(); pinta();
+  }
+  // visitante que levantou precisa ser liberado de novo
+  function vigia() {
+    if (euVisita()) return; const equipe = [eu, ...vivos.keys()].filter(u => gente.has(u) && !visita(u)).sort();
+    for (const p of gente.values()) { if (!p.visita) continue; const s = on(p.uid) && senta(pos(p.uid)); if (s) { foraDaCadeira.delete(p.uid); continue; } negados.delete(p.uid); if (!p.sala) continue; const d = foraDaCadeira.get(p.uid) || Date.now(); foraDaCadeira.set(p.uid, d); if (Date.now() - d > 4000 && equipe[0] === eu) { foraDaCadeira.set(p.uid, Date.now() + 10000); libera(p.uid, false); } }
+  }
+  async function libera(u, sim) { if (!sim) negados.add(u); try { await T.salaVisita(u, sim); } catch (e) { return toast('Não deu certo agora. Tente de novo.'); } if (g(u)) g(u).sala = sim; for (const x of vivos.keys()) manda(x, 'sala', {}); avalia(); }
+
+  // ---------- recados que chegam ----------
+  let lendo = null;
+  const releQuem = () => lendo = lendo || T.quem().then(l => { gente.clear(); l.forEach(p => gente.set(p.uid, p)); op.mudou && op.mudou(); }).catch(() => { }).finally(() => { lendo = null; });
+  async function recado(m) {
+    const u = m.de, d = m.dados || {}; if (!u || u === eu || (d.ps && d.ps !== S)) return; if (!gente.has(u)) await releQuem(); if (!gente.has(u)) return;
+    const p = pares.get(u);
+    if (m.tipo === 'oferta') { ofertas.set(u, { k: d.k, sdp: d.sdp, s: d.s, t: Date.now() }); if (p) fecha(u, false); return avalia(); }
+    if (m.tipo === 'resposta') { if (p && p.k === d.k && !p.pronto) { try { await p.pc.setRemoteDescription({ type: 'answer', sdp: d.sdp }); p.pronto = true; await soltaRotas(p); } catch (e) { falhou(p); } } return; }
+    if (m.tipo === 'rota') { const l = Array.isArray(d.c) ? d.c.slice(0, 40) : []; if (p && p.k === d.k && p.pronto) { for (const c of l) await p.pc.addIceCandidate(c).catch(() => { }); } else { if (soltas.size > 40) soltas.clear(); soltas.set(d.k, [...(soltas.get(d.k) || []), ...l]); } return; }
+    if (m.tipo === 'tchau') { const o = ofertas.get(u); if (o && o.k === d.k) ofertas.delete(u); if (p && p.k === d.k) { espera.set(u, Date.now() + 1500); fecha(u, false); } return; }
+    if (m.tipo === 'sala') { await releQuem(); return avalia(); }
+    if (m.tipo === 'pede') { if (entra.has(u)) return; entra.set(u, { modo: d.modo === 'reuniao' ? 'reuniao' : 'conversa', t: Date.now() }); sino(); return pinta(); }
+    if (m.tipo === 'cancela') { entra.delete(u); return pinta(); }
+    if ((m.tipo === 'aceita' || m.tipo === 'recusa') && pedido && pedido.u === u) {
+      const q = pedido; pedido = null;
+      if (m.tipo === 'recusa') toast(nome(u) + ' não pode agora.'); else { toast(nome(u) + ' aceitou.'); if (q.modo === 'reuniao') { if (visita(u)) libera(u, true); sentar(); } else { aceitos.set(u, { junto: false }); chega(u); } }
+      avalia();
+    }
+  }
+  const entra = new Map(), sino = () => { [660, 880].forEach((f, i) => Mapa.tone(f, i * .18, .35)); };
+
+  // ---------- pedir conversa ou reunião ----------
+  async function pede(id, modo) {
+    const u = uidDe(id); if (!u || !on(u)) return toast('Essa pessoa não está com o escritório aberto agora.'); if (pedido) return toast('Espere a resposta de ' + nome(pedido.u) + '.');
+    pedido = { u, modo, t: Date.now() }; pinta(); try { await T.avisa(u, 'pede', { s: S, ps: vivos.get(u).s, modo }); } catch (e) { pedido = null; pinta(); toast('Sem ligação. Tente de novo.'); }
+  }
+  async function atende(u, sim) {
+    const q = entra.get(u); entra.delete(u); pinta(); if (!q) return; manda(u, sim ? 'aceita' : 'recusa', {}); if (!sim) return;
+    if (q.modo === 'reuniao') { if (visita(u)) libera(u, true); sentar(); } else { aceitos.set(u, { junto: false }); avalia(); }
+  }
+  async function mapaPronto() { if (op.irMapa) op.irMapa(); for (let i = 0; i < 30; i++) { const m = op.mapa && op.mapa(); if (m && m.pos(g(eu).id)) return m; await new Promise(r => setTimeout(r, 100)); } return null; }
+  async function chega(u) { const m = await mapaPronto(); if (m && g(u)) m.go(g(u).id); }
+  async function sentar() {
+    const m = await mapaPronto(); if (!m) return; const cheias = [...vivos.keys()].map(u => { const v = vivos.get(u), p = pos(u); return [v.x + ',' + v.y, p ? p.x + ',' + p.y : '']; }).flat();
+    const c = Mapa.cadeiras.find(([x, y]) => !cheias.includes(x + ',' + y)); if (!c) return toast('A sala de reunião está cheia.'); m.goTo(c[0], c[1]);
+  }
+  async function levanta() { const m = await mapaPronto(); if (m) m.goTo(16, 9); }
+
+  // ---------- microfone, câmera e tela ----------
+  const trocaFaixas = () => { pares.forEach(p => p.tr && poe(p).catch(() => { })); ajusta(); estado(); pinta(); };
+  const semAparelho = (e, n) => toast(e.name === 'NotAllowedError' ? `O navegador bloqueou ${n}. Toque no cadeado ao lado do endereço e permita.` : e.name === 'NotFoundError' ? `Não achei ${n} neste aparelho.` : `Não consegui ligar ${n}. Outro programa pode estar usando.`);
+  async function mic() {
+    if (micT) { micT.stop(); micT = null; } else try { micT = (await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })).getAudioTracks()[0]; micT.onended = () => { micT = null; trocaFaixas(); }; } catch (e) { return semAparelho(e, 'o microfone'); }
+    trocaFaixas();
+  }
+  async function cam() {
+    if (camT) { camT.stop(); camT = null; } else try { camT = (await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 20, max: 24 }, facingMode: 'user' } })).getVideoTracks()[0]; camT.onended = () => { camT = null; trocaFaixas(); }; } catch (e) { return semAparelho(e, 'a câmera'); }
+    trocaFaixas();
+  }
+  async function tela() {
+    if (telaT) { telaT.stop(); telaT = null; } else try { telaT = (await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { max: 12 } } })).getVideoTracks()[0]; telaT.contentHint = 'detail'; telaT.onended = () => { telaT = null; trocaFaixas(); }; } catch (e) { if (e.name !== 'NotAllowedError') toast('Não consegui mostrar a tela.'); return; }
+    trocaFaixas();
+  }
+
+  // ---------- avisar onde estou ----------
+  let et, at, proximo = 0;
+  const estado = () => { clearTimeout(et); et = setTimeout(() => { if (!T || !ligado || meu.x === null) return; Object.assign(meu, { mic: !!micT, cam: !!camT, tela: !!telaT }); T.estado({ ...meu, aberto: aberto() }); }, 60); };
+  // durante a caminhada vai no máximo um aviso a cada 0,35 s; parado, não vai nada
+  function anda(x, y) { if (!T || outro) return; meu.x = x; meu.y = y; clearTimeout(at); const falta = Math.max(0, proximo - Date.now()); at = setTimeout(() => { proximo = Date.now() + 350; if (ligado) T.anda({ u: eu, s: S, x, y }); }, falta); clearTimeout(et); et = setTimeout(estado, 900); }
+  const inteiro = (v, m) => Number.isInteger(v) && v >= 0 && v < m;
+  function chegou(l) {
+    const antes = new Set(vivos.keys()), novo = new Map(); let mais = meu.t, novos = false;
+    for (const v of l) {
+      if (!v || !v.u || !v.s || !inteiro(v.x, 79) || !inteiro(v.y, 43)) continue;
+      if (v.u === eu) { if (v.s !== S && v.t > mais) mais = v.t; continue; }
+      const a = novo.get(v.u); if (!a || v.t > a.t) novo.set(v.u, { s: v.s, t: v.t, x: v.x, y: v.y, px: v.x, py: v.y, mic: !!v.mic, cam: !!v.cam, tela: !!v.tela, aberto: v.aberto !== false });
+    }
+    const era = outro; outro = mais > meu.t; if (outro && !era) { [...pares.keys()].forEach(u => fecha(u, true)); [micT, camT, telaT].forEach(t => t && t.stop()); micT = camT = telaT = null; }
+    const velho = new Map(vivos); vivos.clear(); novo.forEach((v, u) => { const z = velho.get(u); if (z && z.s === v.s && z.px === v.px && z.py === v.py) { v.x = z.x; v.y = z.y; } vivos.set(u, v); if (!gente.has(u)) novos = true; if (!antes.has(u)) espera.delete(u); });
+    entra.forEach((_, u) => { if (!vivos.has(u)) entra.delete(u); }); if (pedido && !vivos.has(pedido.u)) { toast(nome(pedido.u) + ' saiu do escritório.'); pedido = null; }
+    (novos || [...novo.keys()].some(u => visita(u) && !antes.has(u)) ? releQuem() : Promise.resolve()).then(() => { op.mudou && op.mudou(); avalia(); });
+  }
+  function andou(m) { const v = m && vivos.get(m.u); if (!v || v.s !== m.s || !inteiro(m.x, 79) || !inteiro(m.y, 43)) return; v.x = m.x; v.y = m.y; }
+
+  // ---------- o que aparece na tela ----------
+  const IC = {
+    mic: '<path d="M9 3h6v9H9zM6 10v3h3v3h6v-3h3v-3M12 16v5M8 21h8"/>', cam: '<path d="M3 6h12v12H3zM15 10l6-3v10l-6-3"/>', tela: '<path d="M3 4h18v12H3zM8 20h8M12 16v4"/>', porta: '<path d="M5 3h14v18H5zM14 12h2"/>'
+  };
+  const svg = (k, off) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${IC[k]}${off ? '<path d="M3 3l18 18" stroke="#e24a4a" stroke-width="3"/>' : ''}</svg>`;
+  const acao = { mic, cam, tela, sentar, levanta, amplia: () => { ampla = !ampla; pinta(); }, som: () => { pares.forEach(p => { p.mudo = false; toca(p); }); pinta(); }, aqui: () => { meu.t = Date.now(); outro = false; estado(); pinta(); }, aberto: () => { meu.aberto = !meu.aberto; ls.set('aberto', meu.aberto ? '1' : '0'); estado(); avalia(); toast(meu.aberto ? 'Quem chegar perto já pode conversar com você.' : 'Agora só conversa com você quem pedir e você aceitar.'); } };
+  function monta() {
+    caixa = el('div'); caixa.id = 'vivo'; caixa.innerHTML = '<div class="v-ped" role="alert"></div><div class="v-bar" role="toolbar" aria-label="Conversa ao vivo"></div><p class="v-diz" role="status"></p><div class="v-gente"></div>'; document.body.append(caixa);
+    caixa.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; const k = b.dataset.v, u = b.dataset.u; if (acao[k]) acao[k](); if (k === 'sim') atende(u, true); if (k === 'nao') atende(u, false); if (k === 'cancela' && pedido) { manda(pedido.u, 'cancela', {}); pedido = null; pinta(); } if (k === 'deixa') libera(u, true); if (k === 'barra') libera(u, false); if (k === 'depois') { negados.add(u); pinta(); } });
+  }
+  const troca = (e, h) => { if (e.dataset.k !== h) { e.dataset.k = h; e.innerHTML = h; } };
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function pinta() {
+    if (!caixa || !T) return; const a = pos(eu), sentei = senta(a), noMapa = !!(op.mapa && op.mapa()), n = pares.size, [ped, bar, diz, tiles] = caixa.children;
+    const v = document.querySelector('#vista'), r = v && v.getBoundingClientRect(); if (r) { caixa.style.left = r.left + 12 + 'px'; if (r.height) caixa.style.setProperty('--alt', r.height - 24 + 'px'); caixa.style.top = r.top + 12 + (noMapa && innerWidth <= 700 && !n && document.querySelector('.mapa>.datas') ? 62 : 0) + 'px'; caixa.style.maxWidth = r.width - 24 + 'px'; }
+    const solta = !noMapa && !ampla && innerWidth > 700; caixa.classList.toggle('solta', solta); if (solta) caixa.style.left = caixa.style.top = 'auto'; if (r) tiles.style.setProperty('--topo', r.top + 12 + 'px'); if (!noMapa && innerWidth <= 700 && !ampla) { caixa.style.top = 'auto'; } caixa.classList.toggle('baixo', !noMapa && innerWidth <= 700 && !ampla); caixa.classList.toggle('reuniao', sentei); caixa.classList.toggle('ampla', ampla && n > 0); if (ampla && n && r) { caixa.style.height = r.height - 24 + 'px'; caixa.style.width = r.width - 24 + 'px'; } else caixa.style.height = caixa.style.width = '';
+    // pedidos
+    let h = ''; entra.forEach((q, u) => { h += `<div><b>${esc(nome(u))}${visita(u) ? ' (visitante)' : ''}</b><span>${q.modo === 'reuniao' ? 'chamou você para a sala de reunião' : 'quer conversar com você'}</span><button class="b s g" data-v="sim" data-u="${esc(u)}">Aceitar</button><button class="b s" data-v="nao" data-u="${esc(u)}">Agora não</button></div>`; });
+    if (pedido) h += `<div><span>Chamando ${esc(nome(pedido.u))}...</span><button class="b s" data-v="cancela">Cancelar</button></div>`;
+    if (sentei && !euVisita()) for (const u of vivos.keys()) if (visita(u) && !g(u).sala && !negados.has(u) && senta(pos(u))) h += `<div><b>${esc(nome(u))} (visitante)</b><span>quer entrar na reunião</span><button class="b s g" data-v="deixa" data-u="${esc(u)}">Deixar entrar</button><button class="b s" data-v="depois" data-u="${esc(u)}">Não</button></div>`;
+    troca(ped, h);
+    // botões
+    const mostra = noMapa || n || micT || camT || telaT; bar.hidden = !mostra;
+    if (outro) troca(bar, '<button class="b s g" data-v="aqui">Usar a conversa aqui</button>');
+    else troca(bar, `<button class="b" data-v="mic" aria-pressed="${!!micT}" aria-label="${micT ? 'Desligar o microfone' : 'Ligar o microfone'}" title="${micT ? 'Desligar o microfone' : 'Ligar o microfone'}">${svg('mic', !micT)}</button><button class="b" data-v="cam" aria-pressed="${!!camT}" aria-label="${camT ? 'Desligar a câmera' : 'Ligar a câmera'}" title="${camT ? 'Desligar a câmera' : 'Ligar a câmera'}">${svg('cam', !camT)}</button>${n && navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia ? `<button class="b" data-v="tela" aria-pressed="${!!telaT}" title="Mostrar a minha tela" aria-label="Mostrar a minha tela">${svg('tela')}</button>` : ''}${sentei ? '<button class="b g" data-v="levanta">Sair da reunião</button>' : '<button class="b" data-v="sentar">Sentar na reunião</button>'}${euVisita() ? '' : `<button class="b s" data-v="aberto" aria-pressed="${meu.aberto}">${meu.aberto ? 'Conversa livre' : 'Só com pedido'}</button>`}${n ? `<button class="b s" data-v="amplia">${ampla ? 'Diminuir' : 'Ampliar'}</button>` : ''}${[...pares.values()].some(p => p.mudo) ? '<button class="b s g" data-v="som">Ativar o som</button>' : ''}`);
+    const l = [...pares.values()], ok = l.filter(p => p.ok).map(p => nome(p.u)), vai = l.filter(p => !p.ok).map(p => nome(p.u)); let t = '';
+    if (!ligado) t = 'Ligando a conversa ao vivo...'; else if (outro) t = 'O escritório está aberto em outra aba ou aparelho seu.';
+    else if (sentei && euVisita() && !liberado(eu)) t = 'Espere alguém da equipe deixar você entrar na reunião.';
+    else if (ok.length) t = (sentei ? 'Na reunião com ' : 'Conversando com ') + ok.join(', ') + (micT ? '' : '. Seu microfone está desligado.'); else if (vai.length) t = 'Ligando com ' + vai.join(', ') + '...'; else if (sentei) t = 'Você está na sala. Só quem sentar aqui vê e ouve.';
+    diz.textContent = mostra ? t : ''; diz.hidden = !diz.textContent;
+    // imagens
+    const quer = new Set(l.map(p => p.u)); if (n && (camT || telaT)) quer.add(eu); [...tiles.children].forEach(x => { if (!quer.has(x.dataset.u)) x.remove(); });
+    quer.forEach(u => {
+      let x = [...tiles.children].find(c => c.dataset.u === u); if (!x) { x = el('figure'); x.dataset.u = u; const vd = el('video'); vd.autoplay = vd.playsInline = vd.muted = true; x.append(vd, el('canvas'), el('figcaption')); if (!euVisita() && visita(u)) { const b = el('button', 'b s', 'Tirar'); b.dataset.v = 'barra'; b.dataset.u = u; x.append(b); } tiles.append(x); }
+      const p = pares.get(u), q = u === eu ? { mic: !!micT, cam: !!camT, tela: !!telaT } : vivos.get(u) || {}, fx = u === eu ? video() : p.video, vd = x.children[0], ver = !!fx && (q.cam || q.tela);
+      if (ver && (!vd.srcObject || vd.srcObject.getVideoTracks()[0] !== fx)) { vd.srcObject = new MediaStream([fx]); vd.play().catch(() => { }); } if (!ver && vd.srcObject) vd.srcObject = null;
+      vd.hidden = !ver; x.children[1].hidden = ver; x.classList.toggle('espelho', u === eu && !telaT); x.classList.toggle('mostra', !!q.tela);
+      if (!ver) { const c = x.children[1], s = Mapa.sprite(boneco(g(u))); if (c.s !== s) { c.s = s; c.width = c.height = 20; c.getContext('2d').drawImage(s, 0, 0, 20, 20, 0, 0, 20, 20); } }
+      x.children[2].textContent = (u === eu ? 'Você' : nome(u)) + (q.mic ? '' : ' (sem som)');
+    });
+    const bt = tiles.querySelector('[data-v=barra]'); if (bt) bt.hidden = !sentei;
+  }
+  function falando() { pares.forEach(p => { let n = 0; try { const s = p.ra && p.ra.getSynchronizationSources()[0]; n = s && s.audioLevel || 0; } catch (e) { } const x = caixa && [...caixa.lastElementChild.children].find(c => c.dataset.u === p.u); if (x) x.classList.toggle('fala', n > .02); }); }
+  const CORES = [['#e8b48c', '#3a2416'], ['#8d5a3a', '#1d1512'], ['#f3cfb0', '#7a4a22'], ['#c98d62', '#1d1512'], ['#e8b48c', '#b5532a'], ['#5f3a24', '#1d1512']];
+  const boneco = p => { if (!p || !p.visita) return (p || {}).avatar || {}; const [skin, hair] = CORES[(p.avatar || {}).cor % 6 || 0]; return { skin, hair, shirt: '#f2f2f2', style: ['curto', 'cacheado', 'longo', 'coque', 'espetado', 'curto'][(p.avatar || {}).cor % 6 || 0] }; };
+
+  // ---------- ligar ao escritório ----------
+  async function liga(o) {
+    if (T) return; op = o; eu = meu.u = o.uid; T = o.canal; meu.x = o.x; meu.y = o.y; monta(); await releQuem();
+    T.liga({ gente: chegou, anda: andou, recado: m => { recado(m); }, ligado: s => { ligado = s; if (s) { estado(); releQuem().then(avalia); } else pinta(); } });
+    setInterval(avalia, 500); setInterval(falando, 250); setInterval(() => { if (!document.hidden) releQuem(); }, 60000);
+    setInterval(() => { if (pedido && Date.now() - pedido.t > CHAMA) { manda(pedido.u, 'cancela', {}); toast(nome(pedido.u) + ' não respondeu.'); pedido = null; } entra.forEach((q, u) => { if (Date.now() - q.t > CHAMA + 5000) entra.delete(u); }); }, 1000);
+    addEventListener('pagehide', () => { pares.forEach(p => p.pc.close()); });
+  }
+  return {
+    liga, anda, pede, sentar, boneco, ativo: () => !!T && ligado, mudouStatus: () => { estado(); },
+    online: id => { const u = uidDe(id); return !!u && u !== eu && on(u); }, ligadoCom: id => { const p = pares.get(uidDe(id)); return !!p; },
+    onde: id => { const u = id === op.eu ? eu : uidDe(id); if (!u) return null; if (u === eu) return meu.x === null ? null : { x: meu.x, y: meu.y, voz: micT ? '🎙' : '' }; const v = vivos.get(u); return v ? { x: v.x, y: v.y, voz: v.mic ? '🎙' : '' } : null; },
+    temConta: id => !!uidDe(id), visitantes: () => [...gente.values()].filter(p => p.visita && (on(p.uid) || p.uid === eu)).map(p => ({ id: p.id, name: p.nome, avatar: boneco(p), visita: true, desk: '' })),
+    equipe: () => [...gente.values()].filter(p => !p.visita && on(p.uid)).map(p => ({ id: p.id, name: p.nome, avatar: p.avatar || {}, desk: '' })), _: { pares, vivos, gente, meu, pos, deve }
+  };
+})();

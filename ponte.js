@@ -2,10 +2,12 @@
 // A chave abaixo é pública por natureza; quem protege os dados são as regras do banco.
 (() => {
   const URL_ = 'https://exidzchzlyoinpempzzg.supabase.co', CHAVE = 'sb_publishable_iPpynQjQRSbmxIubh27t7w_U9FvI7IT';
-  const sb = supabase.createClient(URL_, CHAVE, { auth: { storageKey: 'cdo-login' } });
+  // convite de visitante: entrada separada, que não mexe no login de quem já usa o escritório neste aparelho
+  const CONVITE = (location.hash.match(/^#visita=([A-Za-z0-9-]{10,12})$/) || [])[1] || '';
+  const sb = supabase.createClient(URL_, CHAVE, { auth: CONVITE ? { storageKey: 'cdo-visita', storage: sessionStorage } : { storageKey: 'cdo-login' } });
   const $ = q => document.querySelector(q);
   let eu = null, papel = null;
-  window.sair = async () => { await sb.auth.signOut({ scope: 'local' }); location.replace(location.pathname); };
+  window.sair = async () => { await sb.auth.signOut({ scope: 'local' }); CONVITE ? location.reload() : location.replace(location.pathname); };
 
   // ---------- dados ----------
   const banco = new Map(), ouvintes = [], escrevendo = new Map();
@@ -105,6 +107,29 @@
 
   window.claude = { use: async n => ({ db, user, assets, dictation })[n] || null };
 
+  // ---------- mapa ao vivo: presença, passos e recados diretos ----------
+  window.canalVivo = window.CANAL_TESTE ? () => window.CANAL_TESTE(sb, () => eu) : () => {
+    const privado = { config: { private: true } }; let c = null;
+    return {
+      async liga(f) {
+        await sb.realtime.setAuth();
+        sb.channel('caixa:' + eu, privado).on('broadcast', { event: 'recado' }, m => f.recado(m.payload)).subscribe();
+        c = sb.channel('escritorio', { config: { private: true, presence: { key: crypto.randomUUID() }, broadcast: { self: false } } });
+        c.on('presence', { event: 'sync' }, () => f.gente(Object.values(c.presenceState()).map(l => l[l.length - 1]))).on('broadcast', { event: 'anda' }, m => f.anda(m.payload)).subscribe(s => f.ligado(s === 'SUBSCRIBED'));
+      },
+      estado: o => c.track(o), anda: o => c.send({ type: 'broadcast', event: 'anda', payload: o }),
+      avisa: async (para, tipo, dados) => certo(await sb.rpc('avisa', { para, tipo, dados })), quem: async () => certo(await sb.rpc('quem_esta')), salaVisita: async (quem, pode) => certo(await sb.rpc('sala_visita', { quem, pode }))
+    };
+  };
+  // convites de visitante: só o gestor lê e escreve; no banco fica só a marca do código
+  const marca = async c => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(c)))].map(b => b.toString(16).padStart(2, '0')).join('');
+  const sorteia = () => { const L = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let c = ''; while (c.length < 10) { const n = crypto.getRandomValues(new Uint8Array(1))[0]; if (n < 248) c += L[n % 31]; } return c; };
+  window.visitasWeb = {
+    lista: async () => certo(await sb.from('visitas').select('vaga,nome,expira').order('vaga')),
+    gera: async (vaga, dias) => { const c = sorteia(); certo(await sb.from('visitas').update({ hash: await marca(c), expira: new Date(Date.now() + dias * 864e5).toISOString(), nome: '', sala: false }).eq('vaga', vaga)); return location.origin + location.pathname + '#visita=' + c; },
+    encerra: async vaga => certo(await sb.from('visitas').update({ hash: null, expira: new Date(0).toISOString(), nome: '', sala: false }).eq('vaga', vaga))
+  };
+
   // ---------- tela de entrada ----------
   const DIZ = { email: 'Confira o e-mail.', senha: 'Esta senha não serve. Use pelo menos 8 letras ou números, difíceis de adivinhar.', codigo: 'Este código não vale mais ou foi digitado errado. Peça um novo ao Vinicius.', email_usado: 'Este e-mail já é de outra pessoa do escritório.' };
   const turma = () => { const c = [['#e8b48c', '#3a2416', '#16213e', 'curto'], ['#8d5a3a', '#3a2416', '#e8649a', 'afro'], ['#f3cfb0', '#7a4a22', '#2f9e57', 'longo'], ['#c98d62', '#1d1512', '#f0b94a', 'coque'], ['#e8b48c', '#9aa0ab', '#8a5ad6', 'espetado']]; return c.map(([skin, hair, shirt, style]) => { const a = Mapa.sprite({ skin, hair, shirt, style }), k = document.createElement('canvas'); k.width = k.height = 20; k.getContext('2d').drawImage(a, 0, 0, 20, 20, 0, 0, 20, 20); return `<img src="${k.toDataURL()}" alt="">`; }).join(''); };
@@ -128,24 +153,41 @@
       abre();
     };
   }
+  function telaVisita(aviso = '') {
+    $('#app').hidden = true; let t = $('#porta'); if (!t) { t = document.createElement('main'); t.id = 'porta'; document.body.prepend(t); }
+    t.innerHTML = `<div class="turma" aria-hidden="true">${turma()}</div><section><h1>Casa da Orquestra</h1><p>Você foi convidado para uma reunião no nosso escritório virtual.</p><form><label class="c">Seu nome<input name="nome" required maxlength="30" autocomplete="name"></label><p class="erro" role="alert"></p><button class="b p">Entrar como visitante</button></form><p class="mut">Você aparece no mapa com este nome. O microfone e a câmera começam desligados.</p></section>`;
+    const f = t.querySelector('form'), er = t.querySelector('.erro'); er.textContent = aviso;
+    f.onsubmit = async e => {
+      e.preventDefault(); const b = f.querySelector('button'); b.disabled = true; er.textContent = ''; let r;
+      try { const x = await fetch(URL_ + '/functions/v1/visita', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CHAVE }, body: JSON.stringify({ codigo: CONVITE, nome: f.nome.value }) }); r = await x.json(); } catch (x) { r = { erro: 'rede' }; }
+      if (r.ok) { const { error } = await sb.auth.setSession(r); if (!error) return abre(); r = { erro: 'rede' }; }
+      b.disabled = false; er.textContent = r.erro === 'convite' ? 'Este convite não vale mais. Peça um novo a quem chamou você.' : r.erro === 'nome' ? 'Escreva o seu nome.' : 'Sem ligação com o servidor. Veja a internet e tente de novo.';
+    };
+  }
+  async function abreVisita() {
+    const { data: { session } } = await sb.auth.getSession(); if (!session) return telaVisita();
+    const r = await sb.rpc('quem_sou'); if (r.error || r.data !== 'visita') { await sb.auth.signOut({ scope: 'local' }); return telaVisita(r.error ? '' : 'Sua visita terminou. Obrigado por vir!'); }
+    if (aberto) return; aberto = true; eu = session.user.id; papel = 'visita'; const t = $('#porta'); if (t) t.remove(); $('#app').hidden = false; await poe('visita.js?v=3'); setInterval(confere, 30000);
+  }
   const poe = src => new Promise((ok, nao) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = nao; document.body.append(s); });
   let aberto = false;
   async function abre() {
+    if (CONVITE) return abreVisita();
     const { data: { session } } = await sb.auth.getSession(); if (!session) return tela('');
     const r = await sb.rpc('quem_sou');
     if (r.error) { if (r.status === 401 || r.error.code === 'PGRST301' || r.error.code === 'PGRST303') { await sb.auth.signOut({ scope: 'local' }); return tela(''); } return tela('', 'Sem ligação com o servidor. Veja a internet e tente de novo.'); }
-    if (!r.data) return tela('fora'); if (aberto) return; aberto = true; eu = session.user.id; papel = r.data;
+    if (!r.data || r.data === 'visita') return tela('fora'); if (aberto) return; aberto = true; eu = session.user.id; papel = r.data;
     try { await atualiza(); } catch (e) { aberto = false; return tela('', 'Sem ligação com o servidor. Veja a internet e tente de novo.'); }
-    const t = $('#porta'); if (t) t.remove(); $('#app').hidden = false; await poe('app.js'); aoVivo();
+    const t = $('#porta'); if (t) t.remove(); $('#app').hidden = false; await poe('app.js?v=3'); aoVivo();
   }
   // pede ao servidor para ler o Bling; a chave do Bling nunca passa por aqui
   window.blingWeb = async acao => { const { data: { session } } = await sb.auth.getSession(); const r = await fetch(URL_ + '/functions/v1/bling', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CHAVE, Authorization: 'Bearer ' + (session ? session.access_token : '') }, body: JSON.stringify({ acao }) }); return r.json(); };
   // gera o código que o gestor manda para a pessoa; no banco fica só a marca dele, nunca o código
   window.geraCodigo = async (pid, painel) => {
-    const L = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let c = ''; while (c.length < 10) { const n = crypto.getRandomValues(new Uint8Array(1))[0]; if (n < 248) c += L[n % 31]; }
-    const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(c)))].map(b => b.toString(16).padStart(2, '0')).join('');
+    const c = sorteia(), hash = await marca(c);
     certo(await sb.from('convites').upsert({ pid, hash, painel, dono: false, expira: new Date(Date.now() + 7 * 864e5).toISOString() })); return c.slice(0, 5) + '-' + c.slice(5);
   };
+  addEventListener('hashchange', () => { if (/^#visita=/.test(location.hash) !== !!CONVITE) location.reload(); });
   sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT' && aberto) location.reload(); });
   abre();
 })();
