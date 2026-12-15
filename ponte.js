@@ -138,6 +138,8 @@
     try { await atualiza(); } catch (e) { aberto = false; return tela('', 'Sem ligação com o servidor. Veja a internet e tente de novo.'); }
     const t = $('#porta'); if (t) t.remove(); $('#app').hidden = false; await poe('app.js'); aoVivo();
   }
+  // pede ao servidor para ler o Bling; a chave do Bling nunca passa por aqui
+  window.blingWeb = async acao => { const { data: { session } } = await sb.auth.getSession(); const r = await fetch(URL_ + '/functions/v1/bling', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CHAVE, Authorization: 'Bearer ' + (session ? session.access_token : '') }, body: JSON.stringify({ acao }) }); return r.json(); };
   // gera o código que o gestor manda para a pessoa; no banco fica só a marca dele, nunca o código
   window.geraCodigo = async (pid, painel) => {
     const L = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let c = ''; while (c.length < 10) { const n = crypto.getRandomValues(new Uint8Array(1))[0]; if (n < 248) c += L[n % 31]; }
