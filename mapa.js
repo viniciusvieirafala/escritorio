@@ -94,8 +94,9 @@ predio(50, 33, 28, 22, '#cfd6f5', '#4a5cc4'); deita(51, 77, 45, [58, 65, 73], '#
 wood(85, 36, 12, 9, '#f2d27a', '#d9b44f', '#f8e09a'); carpet(87, 40, 8, 4, '#2a2a33', '#25252d', '#f4b400'); predio(84, 33, 14, 13, '#f4b400', '#8a6200'); porta(90, 33, 2, 3, '#f2d27a');
 // loja de órgãos e teclados (vinho, a mais distante)
 wood(107, 41, 18, 13, '#d9b8a0', '#bf9a81', '#e5c9b5'); carpet(109, 43, 14, 9, '#6e1f35', '#661b30', '#d9a441'); predio(106, 38, 20, 17, '#8c2f48', '#4d1122'); porta(115, 38, 2, 3, '#d9b8a0');
-// casa das organistas, num prédio só dela
-wood(89, 6, 16, 10, '#dcc7e6', '#c3abd1', '#e8d8ef'); carpet(91, 7, 12, 7, '#7d5aa8', '#75549e', '#f0b94a'); predio(88, 3, 18, 14, '#e4d9ee', '#6a4a94'); porta(96, 16, 2, 1, '#dcc7e6');
+// casa das organistas, num prédio só dela, toda vermelha
+wood(89, 6, 16, 10, '#f3cdbf', '#dba897', '#f9dcd1'); carpet(89, 8, 16, 6, '#c22f34', '#b7292f', '#f0b94a'); predio(88, 3, 18, 14, '#e0403f', '#8f1620');
+[[88, 3, 18, 1], [88, 3, 1, 14], [105, 3, 1, 14], [88, 16, 18, 1]].forEach(([x, y, w, h]) => { px(b, '#a81c26', x * T, y * T, w * T, h * T); px(b, '#d8484c', x * T, y * T, w * T, 2); }); porta(96, 16, 2, 1, '#f3cdbf');
 px(b, '#e9c48d', 29 * T, 27 * T, 2 * T, T); px(b, '#9fd8ea', 28 * T + 3, 27 * T + 2, 10, 12); px(b, '#9fd8ea', 31 * T + 3, 27 * T + 2, 10, 12);
 
 function windowAt(x, y, w) { px(b, '#1c294c', x * T, y * T + 5, w * T, 20); for (let i = 0; i < w; i++) { px(b, '#a9e0f0', x * T + i * T + 2, y * T + 7, 12, 16); px(b, '#d8f4fa', x * T + i * T + 3, y * T + 8, 4, 8); } }
@@ -176,22 +177,28 @@ chair(34, 6, '#e2883b'); chair(37, 7, '#e2883b'); sofa(32, 9, 3, '#2f8f83', '#57
 const seats = [
   { id: 'gestor', n: 'Sala do facilitador Vini', x: 7, y: 4 }, { id: 'v1', n: 'Vendas 1', x: 22, y: 15 }, { id: 'v2', n: 'Vendas 2', x: 27, y: 15 }, { id: 'v3', n: 'Vendas 3', x: 32, y: 15 }, { id: 'v4', n: 'Vendas 4', x: 37, y: 15 }, { id: 'e1', n: 'Estoque', x: 11, y: 18 },
   { id: 'm1', n: 'Marketing 1', x: 52, y: 17 }, { id: 'm2', n: 'Marketing 2', x: 57, y: 17 }, { id: 'm3', n: 'Marketing 3', x: 62, y: 17 }, { id: 'm4', n: 'Marketing 4', x: 52, y: 22 }, { id: 'm5', n: 'Marketing 5', x: 57, y: 22 },
-  { id: 'o1', n: 'Organistas', x: 99, y: 8 }, { id: 'f1', n: 'Financeiro 1', x: 64, y: 5 }, { id: 'f2', n: 'Financeiro 2', x: 69, y: 5 }, { id: 'f3', n: 'Financeiro 3', x: 73, y: 5 }, { id: 'd1', n: 'Fundadores 1', x: 52, y: 5 }, { id: 'd2', n: 'Fundadores 2', x: 57, y: 5 },
+  ...[92, 95, 98, 101].flatMap((x, i) => [{ id: 'o' + (i + 1), n: 'Organistas ' + (i + 1), x, y: 9, junta: true }, { id: 'o' + (i + 5), n: 'Organistas ' + (i + 5), x, y: 12, junta: true, cima: true }]), { id: 'f1', n: 'Financeiro 1', x: 64, y: 5 }, { id: 'f2', n: 'Financeiro 2', x: 69, y: 5 }, { id: 'f3', n: 'Financeiro 3', x: 73, y: 5 }, { id: 'd1', n: 'Fundadores 1', x: 52, y: 5 }, { id: 'd2', n: 'Fundadores 2', x: 57, y: 5 },
   { id: 't1', n: 'Teclasom 1', x: 112, y: 46 }, { id: 't2', n: 'Teclasom 2', x: 119, y: 46 }, { id: 'x1', n: 'Onyx 1', x: 88, y: 37 }, { id: 'x2', n: 'Onyx 2', x: 94, y: 37 },
   { id: 'k1', n: 'Marketing externo 1', x: 57, y: 50 }, { id: 'k2', n: 'Marketing externo 2', x: 62, y: 50 }, { id: 'k3', n: 'Marketing externo 3', x: 67, y: 50 }, { id: 'k4', n: 'Marketing externo 4', x: 72, y: 50 }];
 const ITEM = ['#f0b94a', '#57c97b', '#7a4ad0', '#e24a4a', '#37b6a2'], MAD = { top: '#c88a4c', front: '#9b6330', leg: '#5f3817' };
-seats.slice(1).forEach((s, i) => desk(s.x, s.y, { item: ITEM[i % 5], ...(/^[vdot]/.test(s.id) ? MAD : {}) }));
+// mesa gigante das organistas: quatro de cada lado
+obj(91, 10, 12, 2, (g, w, h) => {
+  shadow(g, w, h); [3, w / 2 - 2, w - 7].forEach(x => px(g, '#5f3817', x, h - 8, 4, 7)); px(g, '#9b6330', 0, h - 12, w, 6); px(g, '#c88a4c', 0, 5, w, h - 17); px(g, '#dba063', 2, 6, w - 4, 2); px(g, '#c22f34', 4, 14, w - 8, 5); px(g, '#f0b94a', 4, 14, w - 8, 1); px(g, '#f0b94a', 4, 18, w - 8, 1);
+  [1, 4, 7, 10].forEach((c, i) => { const x = c * T; px(g, '#27314f', x + 1, 0, 13, 9); px(g, '#46557f', x + 2, 1, 11, 6); px(g, '#27314f', x + 2, 20, 13, 4); px(g, '#8fb7ff', x + 3, 19, 11, 3); px(g, ITEM[i], x + 18, 8, 4, 4); px(g, '#fff', x - 8, 20, 6, 4); });
+  [38, 86, 134].forEach(x => { px(g, '#3fae62', x, 8, 8, 5); px(g, '#e8649a', x + 1, 6, 3, 3); px(g, '#fff', x + 5, 7, 3, 3); px(g, '#f7f1e3', x + 2, 12, 4, 4); });
+}, { up: 6 });
+seats.slice(1).forEach((s, i) => s.junta || desk(s.x, s.y, { item: ITEM[i % 5], ...(/^[vdot]/.test(s.id) ? MAD : {}) }));
 // estoque: prateleiras, caixas e carrinho
 function shelf(x, y) { obj(x, y, 3, 1, (g, w, h) => { shadow(g, w, h); px(g, '#3a4564', 0, 0, 2, h - 2); px(g, '#3a4564', w - 2, 0, 2, h - 2); [12, 25].forEach((yy, r) => { px(g, '#56638a', 0, yy, w, 2); ['#c99356', '#b9793f', '#d9a868'].forEach((c, i) => { px(g, c, 4 + i * 14, yy - 10 + (i + r) % 2 * 2, 12, 10 - (i + r) % 2 * 2); px(g, '#f2e3c0', 9 + i * 14, yy - 10 + (i + r) % 2 * 2, 2, 5); }); }); }, { up: 14 }); }
 shelf(4, 22); shelf(8, 22); shelf(4, 25); shelf(8, 25);
 obj(4, 17, 2, 2, (g, w, h) => { shadow(g, w, h); px(g, '#b9793f', 1, 14, 18, 19); px(g, '#f2e3c0', 8, 14, 4, 19); px(g, '#d9a868', 17, 20, 14, 13); px(g, '#f2e3c0', 22, 20, 3, 13); px(g, '#c99356', 5, 2, 14, 12); px(g, '#f2e3c0', 10, 2, 3, 12); }, { up: 4 });
 obj(14, 24, 2, 1, (g, w, h) => { shadow(g, w, h); px(g, '#e24a4a', 2, 11, 24, 3); px(g, '#e24a4a', 26, 0, 2, 14); px(g, '#12182c', 4, 14, 4, 4); px(g, '#12182c', 20, 14, 4, 4); px(g, '#c99356', 5, 2, 14, 9); px(g, '#f2e3c0', 11, 2, 2, 9); }, { up: 4 });
 // órgão da Casa das Organistas
-obj(92, 8, 4, 2, (g, w, h) => { shadow(g, w, h); for (let i = 0; i < 11; i++) { const k = Math.abs(5 - i) * 2; px(g, '#e7c873', 5 + i * 5, k, 4, 26 - k); px(g, '#fff0b8', 5 + i * 5, k, 1, 26 - k); } px(g, '#7c3f1d', 0, 24, w, 22); px(g, '#a55f33', 2, 26, w - 4, 4); px(g, '#fff', 8, 32, w - 16, 3); px(g, '#fff', 8, 37, w - 16, 3); for (let i = 0; i < 11; i++) { px(g, '#151b33', 11 + i * 4, 32, 1, 2); px(g, '#151b33', 11 + i * 4, 37, 1, 2); } }, { up: 16, kind: 'orgao' });
+obj(91, 6, 4, 2, (g, w, h) => { shadow(g, w, h); for (let i = 0; i < 11; i++) { const k = Math.abs(5 - i) * 2; px(g, '#e7c873', 5 + i * 5, k, 4, 26 - k); px(g, '#fff0b8', 5 + i * 5, k, 1, 26 - k); } px(g, '#7c3f1d', 0, 24, w, 22); px(g, '#a55f33', 2, 26, w - 4, 4); px(g, '#fff', 8, 32, w - 16, 3); px(g, '#fff', 8, 37, w - 16, 3); for (let i = 0; i < 11; i++) { px(g, '#151b33', 11 + i * 4, 32, 1, 2); px(g, '#151b33', 11 + i * 4, 37, 1, 2); } }, { up: 16, kind: 'orgao' });
 // cofre do financeiro e sofá dos donos
 obj(75, 8, 1, 1, (g, w, h) => { shadow(g, w, h); px(g, '#56638a', 0, 0, 16, h - 2); px(g, '#7585a8', 2, 2, 12, h - 6); px(g, '#f0b94a', 6, 7, 4, 4); }, { up: 6 });
-sofa(70, 24, 3, '#37b6a2', '#6fd0c0'); sofa(101, 12, 2, '#8a5ad6', '#ab86e6'); plant(89, 6, '#8d2f3c'); plant(104, 6, '#f0b94a'); plant(89, 15); plant(104, 15, '#16213e'); sofa(50, 9, 2, '#f0b94a', '#ffd98a'); plant(60, 3); plant(60, 8, '#16213e'); plant(62, 3, '#16213e'); plant(62, 8); plant(64, 24, '#f0b94a'); plant(50, 25); plant(75, 14); plant(49, 14, '#37b6a2'); plant(74, 25, '#8d2f3c');
-seats.forEach(s => objs.push({ x: s.x * T, y: s.y * T - 4, base: s.y * T + 2, c: (() => { const c = mk(16, 18), g = c.getContext('2d'); px(g, '#27314f', 2, 0, 12, 13); px(g, '#3f4d78', 3, 1, 10, 9); return c; })() }));
+sofa(70, 24, 3, '#37b6a2', '#6fd0c0'); sofa(99, 6, 3, '#f0b94a', '#ffd98a'); plant(89, 6, '#8d2f3c'); plant(104, 6, '#f0b94a'); plant(89, 15); plant(104, 15, '#16213e'); sofa(50, 9, 2, '#f0b94a', '#ffd98a'); plant(60, 3); plant(60, 8, '#16213e'); plant(62, 3, '#16213e'); plant(62, 8); plant(64, 24, '#f0b94a'); plant(50, 25); plant(75, 14); plant(49, 14, '#37b6a2'); plant(74, 25, '#8d2f3c');
+seats.forEach(s => objs.push({ x: s.x * T, y: s.y * T + (s.cima ? 5 : -4), base: s.y * T + (s.cima ? 15 : 2), c: (() => { const c = mk(16, 18), g = c.getContext('2d'); px(g, '#27314f', 2, 0, 12, 13); px(g, '#3f4d78', 3, 1, 10, 9); return c; })() }));
 plant(18, 24, '#16213e'); plant(40, 14); plant(19, 14, '#37b6a2'); plant(3, 14);
 obj(15, 21, 1, 2, (g, w, h) => { shadow(g, w, h); px(g, '#f4f6fb', 0, 0, w, h - 3); px(g, '#b5c1da', 0, 15, w, 1); ['#d2f0c0', '#fbe38a', '#f5c0b8'].forEach((c, i) => px(g, c, 2 + (i % 2) * 6, 3 + i * 6, 5, 4)); px(g, '#7585a8', 13, 20, 1, 8); }, { up: 8, kind: 'geladeira' });
 // peças que se repetem nas áreas novas
@@ -240,6 +247,62 @@ plant(107, 41, '#4d1122'); plant(124, 41, '#4d1122'); plant(107, 53, '#d9a441');
 function shade(hex, k) { return '#' + [1, 3, 5].map(i => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * k))).toString(16).padStart(2, '0')).join(''); }
 const okCol = (c, d) => /^#[0-9a-f]{6}$/i.test(c || '') ? c : d;
 const cache = new Map();
+// tipos e acessórios que cada pessoa escolhe em Mudar meu personagem
+const TIPOS = { gente: 'Pessoa', robo: 'Robô', gato: 'Gato', cachorro: 'Cachorro', coelho: 'Coelho', urso: 'Urso', panda: 'Panda', raposa: 'Raposa', leao: 'Leão', sapo: 'Sapo' };
+const ACESS = {
+  cab: ['Na cabeça', { coroa: 'Coroa', cartola: 'Cartola', palha: 'Chapéu de palha', natal: 'Gorro de Natal', laco: 'Laço', flor: 'Flor', fone: 'Fone de ouvido' }],
+  rosto: ['No rosto', { sol: 'Óculos escuros', bigode: 'Bigode', barba: 'Barba' }],
+  pesc: ['No pescoço', { gravata: 'Gravata', borboleta: 'Gravata borboleta', cachecol: 'Cachecol', colar: 'Colar' }],
+  costas: ['Nas costas', { capa: 'Capa de herói', violao: 'Violão', mochila: 'Mochila', asas: 'Asas' }]
+};
+const PELO = { panda: '#f4f4f0', raposa: '#e2772b', leao: '#e5ab4b', sapo: '#58b04f', robo: '#aeb9cf' };
+const tem = (o, k) => Object.prototype.hasOwnProperty.call(o, k) ? k : '';
+// cabeça de bicho ou de robô, no lugar da cabeça de gente
+function bicho(P, tipo, F, dir) {
+  const up = dir === 'up', o = dir === 'left' ? -1 : dir === 'right' ? 1 : 0, D = shade(F, .75), rosa = '#f3a9c0', esc = parseInt(F.slice(1, 3), 16) + parseInt(F.slice(3, 5), 16) + parseInt(F.slice(5, 7), 16) < 260, olho = esc ? '#ffe27a' : '#1a1426';
+  if (tipo === 'robo') {
+    P('#e24a4a', 7, -2, 2, 2); P('#7585a8', 7, 0, 2, 3); P('#7585a8', 1, 6, 2, 4); P('#7585a8', 13, 6, 2, 4); P(F, 3, 3, 10, 10); P('#dfe6f3', 3, 3, 10, 1); P('#7f8cab', 3, 12, 10, 1);
+    if (up) { P('#7f8cab', 5, 6, 6, 1); P('#7f8cab', 5, 8, 6, 1); } else { P('#16213e', 4, 5, 8, 4); P('#6ff2ff', 5 + o, 6, 2, 2); P('#6ff2ff', 9 + o, 6, 2, 2); [5, 7, 9].forEach(x => P('#16213e', x + o, 10, 1, 1)); } return;
+  }
+  if (tipo === 'leao') { P('#9a5526', 0, 2, 16, 11); P('#9a5526', 2, 0, 12, 14); P('#b76a31', 1, 4, 14, 2); }
+  if (tipo === 'gato' || tipo === 'raposa') { [[2, 3], [10, 11]].forEach(([x, y], i) => { P(tipo === 'raposa' ? '#3a2416' : F, i ? 12 : 2, -1, 2, 2); P(F, x, 1, 4, 3); if (!up) P(rosa, i ? 11 : 3, 1, 2, 2); }); }
+  if (tipo === 'coelho') [4, 9].forEach(x => { P(F, x, -2, 3, 6); if (!up) P(rosa, x + 1, -1, 1, 4); });
+  if (tipo === 'urso' || tipo === 'panda' || tipo === 'leao') { const c = tipo === 'panda' ? '#1d1a24' : F; [2, 10].forEach(x => { P(c, x, 1, 4, 4); if (!up && tipo !== 'panda') P(D, x + 1, 2, 2, 2); }); }
+  if (tipo === 'sapo') [3, 10].forEach(x => { P(F, x, 0, 4, 4); if (!up) { P('#fff', x + 1, 1, 2, 2); P('#1a1426', x + 1 + (o > 0 ? 1 : 0), 1, 1, 2); } });
+  P(F, 3, 3, 10, 10); P(F, 2, 5, 12, 6);
+  if (tipo === 'cachorro') { P(D, 1, 4, 3, 7); P(D, 12, 4, 3, 7); }
+  if (up) { P(D, 5, 12, 6, 1); return; }
+  if (tipo === 'panda') { P('#1d1a24', 4 + o, 6, 3, 4); P('#1d1a24', 9 + o, 6, 3, 4); P('#fff', 5 + o, 7, 1, 2); P('#fff', 10 + o, 7, 1, 2); }
+  else if (tipo !== 'sapo') { P(olho, 5 + o, 6, 2, 2); P(olho, 9 + o, 6, 2, 2); }
+  if (tipo === 'sapo') { P('#2c6b2a', 4 + o, 9, 8, 1); P(rosa, 3, 8, 1, 1); P(rosa, 12, 8, 1, 1); return; }
+  if (tipo === 'raposa') { P('#fff', 2, 9, 3, 2); P('#fff', 11, 9, 3, 2); }
+  P('#fbeedd', 5 + o, 9, 6, 3); P(tipo === 'gato' || tipo === 'coelho' ? '#e0708f' : '#1a1426', 7 + o, 9, 2, 1); P('#8a6a55', 7 + o, 11, 2, 1);
+  if (tipo === 'gato') { P(D, 1, 9, 2, 1); P(D, 13, 9, 2, 1); }
+  if (tipo === 'coelho') P('#fff', 7 + o, 12, 2, 1);
+}
+function costas(P, k, up) {
+  if (k === 'capa') { if (up) { P('#c22f34', 2, 13, 12, 11); P('#97202a', 2, 22, 12, 2); P('#f0b94a', 3, 13, 10, 1); } else { P('#97202a', 0, 14, 16, 10); P('#c22f34', 1, 14, 14, 8); } }
+  if (k === 'mochila') { if (up) { P('#2f6f8f', 3, 13, 10, 8); P('#4a95b8', 4, 14, 8, 2); P('#f0b94a', 7, 17, 2, 2); } else { P('#2f6f8f', 2, 13, 12, 7); } }
+  if (k === 'violao') { P('#5b3a1e', 13, 3, 2, 11); P('#2b1c10', 12, 1, 4, 3); if (up) { P('#c8652b', 6, 13, 7, 4); P('#c8652b', 4, 16, 9, 6); P('#1b120a', 8, 17, 2, 2); } else P('#c8652b', 0, 17, 4, 5); }
+  if (k === 'asas') { const l = up ? [[0, 12], [11, 12]] : [[-2, 12], [13, 12]]; l.forEach(([x, y], i) => { P('#dfe6f6', x, y, 5, 7); P('#fff', x, y, 5, 5); P('#dfe6f6', i ? x + 2 : x, y + 7, 3, 2); }); }
+}
+function acess(P, a, hair, dir) {
+  const up = dir === 'up', o = dir === 'left' ? -1 : dir === 'right' ? 1 : 0, cab = a.cab, r = a.rosto, p = a.pesc, our = '#f0b94a';
+  if (p === 'cachecol') { P('#c22f34', 3, 12, 10, 2); P('#f3cfb0', 5, 12, 2, 2); P('#f3cfb0', 9, 12, 2, 2); if (!up) { P('#c22f34', 10, 14, 2, 5); P('#f3cfb0', 10, 17, 2, 1); } }
+  if (!up) {
+    if (p === 'gravata') { P('#97202a', 7, 13, 2, 2); P('#c22f34', 7, 15, 2, 4); } if (p === 'borboleta') { P('#c22f34', 5, 13, 2, 3); P('#c22f34', 9, 13, 2, 3); P('#97202a', 7, 14, 2, 1); }
+    if (p === 'colar') { [[4, 13], [5, 14], [10, 14], [11, 13]].forEach(([x, y]) => P(our, x, y, 1, 1)); P(our, 6, 15, 4, 1); P('#6ff2ff', 7, 16, 2, 2); }
+    if (r === 'sol') { P('#11172a', 3, 7, 10, 1); P('#11172a', 4 + o, 7, 3, 3); P('#11172a', 9 + o, 7, 3, 3); P('#5d7fc0', 4 + o, 7, 1, 1); P('#5d7fc0', 9 + o, 7, 1, 1); }
+    if (r === 'barba') { P(hair, 3, 10, 10, 3); P(hair, 4, 13, 8, 1); P('#c98d7a', 7 + o, 11, 2, 1); } if (r === 'bigode') { P(hair, 5 + o, 10, 6, 1); P(hair, 4 + o, 11, 2, 1); P(hair, 10 + o, 11, 2, 1); }
+  }
+  if (cab === 'coroa') { P(our, 3, 0, 10, 3); [3, 7, 11].forEach(x => P(our, x, -2, 2, 2)); P('#c9902a', 3, 2, 10, 1); P('#e24a4a', 7, 0, 2, 1); P('#3f6fb5', 4, 0, 1, 1); P('#3f6fb5', 11, 0, 1, 1); }
+  if (cab === 'cartola') { P('#16213e', 4, -2, 8, 5); P('#c22f34', 4, 1, 8, 1); P('#16213e', 1, 3, 14, 1); }
+  if (cab === 'palha') { P('#e8c86f', 4, -1, 8, 4); P('#97202a', 4, 2, 8, 1); P('#d9b44f', 0, 3, 16, 1); P('#f2dc95', 5, -1, 4, 1); }
+  if (cab === 'natal') { P('#c22f34', 3, 0, 10, 3); P('#c22f34', 5, -2, 8, 2); P('#fff', 12, -2, 3, 3); P('#fff', 2, 2, 12, 2); }
+  if (cab === 'laco') { P('#e8649a', 7, -1, 3, 4); P('#e8649a', 12, -1, 3, 4); P('#b83c70', 10, 0, 2, 2); }
+  if (cab === 'flor') { P('#fff', 11, 1, 2, 5); P('#fff', 10, 2, 4, 3); P(our, 11, 3, 2, 1); }
+  if (cab === 'fone') { P('#27314f', 3, 0, 10, 1); P('#27314f', 1, 1, 2, 5); P('#27314f', 13, 1, 2, 5); P('#e24a4a', 0, 5, 3, 5); P('#e24a4a', 13, 5, 3, 5); }
+}
 function sprite(a = {}, dir = 'down', step = 0) {
   const skin = okCol(a.skin, '#e8b48c'), hair = okCol(a.hair, '#3a2416'), shirt = okCol(a.shirt, '#3f6fb5'), st = a.style || 'curto';
   if (a.ghost) {
@@ -248,14 +311,25 @@ function sprite(a = {}, dir = 'down', step = 0) {
     px(g, '#8f9dc4', 5, 3, 10, 1); px(g, '#8f9dc4', 3, 5, 14, 20); px(g, '#8f9dc4', 4, 4, 12, 1); px(g, '#fff', 5, 4, 10, 2); px(g, '#fff', 4, 6, 12, 17); [4, 8, 12].forEach(x => { px(g, '#8f9dc4', x, 24, 4, 2); px(g, '#fff', x, 22, 3, 3); });
     px(g, '#16213e', 6, 10, 2, 3); px(g, '#16213e', 12, 10, 2, 3); px(g, '#f3a9c0', 5, 14, 2, 1); px(g, '#f3a9c0', 13, 14, 2, 1); px(g, '#16213e', 9, 15, 2, 2); cache.set('fantasma', c); return c;
   }
-  const key = [skin, hair, shirt, st, a.glasses, dir, step].join();
+  const tipo = tem(TIPOS, a.tipo) === 'gente' ? '' : tem(TIPOS, a.tipo), ac = Object.fromEntries(Object.keys(ACESS).map(k => [k, tem(ACESS[k][1], a[k])])), F = PELO[tipo] || hair, mao = tipo ? F : skin;
+  const key = [skin, hair, shirt, st, a.glasses, dir, step, tipo, ...Object.values(ac)].join();
   if (cache.has(key)) return cache.get(key);
   const c = mk(20, 30), g = c.getContext('2d'), P = (col, x, y, w, h) => px(g, col, x + 2, y + 2, w, h);
   const dk = shade(skin, .82), sh = shade(shirt, .78), hi = shade(hair, 1.5), up = dir === 'up', side = dir === 'left' || dir === 'right';
   px(g, 'rgba(16,24,48,.28)', 4, 27, 12, 3);
+  if (!up) costas(P, ac.costas, false);
   P('#26304d', 4, 20, 3, 5 - (step === 1 ? 2 : 0)); P('#26304d', 9, 20, 3, 5 - (step === 2 ? 2 : 0));
   P('#11172a', 4, 24 - (step === 1 ? 2 : 0), 3, 2); P('#11172a', 9, 24 - (step === 2 ? 2 : 0), 3, 2);
-  P(shirt, 3, 13, 10, 8); P(sh, 3, 19, 10, 2); P(shirt, 1, 14, 2, 5); P(shirt, 13, 14, 2, 5); P(skin, 1, 18, 2, 2); P(skin, 13, 18, 2, 2);
+  P(shirt, 3, 13, 10, 8); P(sh, 3, 19, 10, 2); P(shirt, 1, 14, 2, 5); P(shirt, 13, 14, 2, 5); P(mao, 1, 18, 2, 2); P(mao, 13, 18, 2, 2);
+  if (tipo === 'robo' && !up) { P('#dfe6f3', 5, 15, 6, 3); P('#e24a4a', 6, 16, 1, 1); P('#f0b94a', 8, 16, 1, 1); P('#57c97b', 10, 16, 1, 1); }
+  if (ac.costas === 'mochila' && !up) { P('#2f6f8f', 4, 13, 1, 7); P('#2f6f8f', 11, 13, 1, 7); }
+  if (tipo) {
+    if (up && tipo !== 'robo' && tipo !== 'sapo') P(F, 7, 18, 2, 5);
+    if (up) costas(P, ac.costas, true); bicho(P, tipo, F, dir);
+    if (a.glasses && !up) { const o = dir === 'left' ? -1 : dir === 'right' ? 1 : 0; [4, 8].forEach(x => { P('#11172a', x + o, 5, 4, 1); P('#11172a', x + o, 8, 4, 1); P('#11172a', x + o, 5, 1, 4); P('#11172a', x + 3 + o, 5, 1, 4); }); }
+    acess(P, ac, shade(F, .55), dir); cache.set(key, c); return c;
+  }
+  if (up) costas(P, ac.costas, true);
   if (st === 'longo' || st === 'coque') P(hair, 2, 6, 12, st === 'longo' ? 10 : 5);
   if (st === 'afro') { P(hair, -1, 0, 18, 12); P(hair, 1, -2, 14, 16); }
   P(skin, 3, 4, 10, 9); P(dk, 4, 12, 8, 1);
@@ -272,7 +346,7 @@ function sprite(a = {}, dir = 'down', step = 0) {
   if (st === 'longo') { P(hair, 2, 5, 2, 9); P(hair, 12, 5, 2, 9); }
   if (st === 'afro') { P(hair, 2, 1, 12, 4); P(hi, 1, 2, 2, 2); P(hi, 12, 0, 2, 2); }
   if (st === 'bone') { P(shirt, 2, 0, 12, 4); P(sh, dir === 'left' ? 0 : 3, 4, dir === 'down' ? 10 : 12, 1); }
-  cache.set(key, c); return c;
+  acess(P, ac, hair, dir); cache.set(key, c); return c;
 }
 
 // ---------- caminho ----------
@@ -288,7 +362,7 @@ function path(sx, sy, tx, ty) {
   const out = []; while (k !== -1) { out.unshift([k % W, Math.floor(k / W)]); k = prev.get(k); } return out.slice(1);
 }
 const zoneOf = (x, y) => x < 41 && y >= 3 && y < 10 ? (x < 12 ? 'gestor' : x > 12 && x < 21 ? 'reuniao' : x > 21 && x < 31 ? 'gravando' : x > 31 ? 'pausa' : '') : { 'v-reuniao': 'reuniao', 'k-reuniao': 'reuniao', 'v-cafe': 'pausa' }[lugar(x, y)] || '';
-const ROOMS = [['Sala do facilitador Vini', 7.5, 9.1], ['Reunião', 17, 9.1], ['Estúdio', 26.5, 9.1], ['Café', 36.5, 9.1], ['Estoque', 7, 20.6], ['Vendas', 29.5, 18.6], ['Palco', 30, 25.6], ['Fundadores', 54.5, 9.1], ['Financeiro', 69, 9.1], ['Marketing', 62, 21.5], ['Casa das Organistas', 97, 13.1],
+const ROOMS = [['Sala do facilitador Vini', 7.5, 9.1], ['Reunião', 17, 9.1], ['Estúdio', 26.5, 9.1], ['Café', 36.5, 9.1], ['Estoque', 7, 20.6], ['Vendas', 29.5, 18.6], ['Palco', 30, 25.6], ['Fundadores', 54.5, 9.1], ['Financeiro', 69, 9.1], ['Marketing', 62, 21.5], ['Casa das Organistas', 97, 14.9],
   ['Reunião dos visitantes', 9, 43.5], ['Café e pausa', 23.5, 39], ['Ideias', 36, 43.5], ['Visitantes', 27, 51.2], ['Reunião', 56, 43.5], ['Brainstorm', 66, 43.5], ['Métricas', 74, 43], ['Marketing externo', 64.5, 53], ['Onyx', 91, 43.6], ['Teclasom', 116, 49]];
 
 // cada lugar tem paredes: quem está do outro lado não ouve
@@ -311,7 +385,7 @@ function party() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i 
 
 // ---------- cena ----------
 window.Mapa = {
-  seats, sprite, lugar, area, sentado, cadeiras: REUNIAO, saida: SAIDA, tone, W, H,
+  seats, sprite, tipos: TIPOS, acess: ACESS, lugar, area, sentado, cadeiras: REUNIAO, saida: SAIDA, tone, W, H,
   livre: (x, y) => !!solid[y] && solid[y][x] === false, caminho: path,
   start(box, api) {
     const cv = box.querySelector('canvas'), g = cv.getContext('2d'), lay = box.querySelector('.etiquetas');
@@ -326,7 +400,7 @@ window.Mapa = {
     function actor(p) {
       let a = act.get(p.id); const seat = seats.find(s => s.id === p.desk) || { x: 37, y: 51 }, s = api.status(p.id);
       const tx = s && Number.isInteger(s.x) && s.x >= 0 && s.x < W ? s.x : seat.x, ty = s && Number.isInteger(s.y) && s.y >= 0 && s.y < H ? s.y : seat.y;
-      if (!a) { a = { x: tx, y: ty, dir: 'down', way: [], k: '' }; const e = document.createElement('button'); e.className = 'nome'; e.onclick = () => api.open(p.id); lay.append(e); a.e = e; a.k = tx + ',' + ty; act.set(p.id, a); }
+      if (!a) { a = { x: tx, y: ty, dir: seat.cima && tx === seat.x && ty === seat.y ? 'up' : 'down', way: [], k: '' }; const e = document.createElement('button'); e.className = 'nome'; e.onclick = () => api.open(p.id); lay.append(e); a.e = e; a.k = tx + ',' + ty; act.set(p.id, a); }
       const k = tx + ',' + ty;
       if (p.id !== api.me() && a.k !== k) { a.k = k; a.way = path(Math.round(a.x), Math.round(a.y), tx, ty); a.vel = a.way.length > 22 ? .3 : .14; if (!a.way.length) { a.x = tx; a.y = ty; } }
       return a;
@@ -363,7 +437,7 @@ window.Mapa = {
         if (a.way.length) {
           const [tx, ty] = a.way[0], dx = tx - a.x, dy = ty - a.y, v = (a.vel || .12) * dt; a.mv = true;
           a.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
-          if (Math.hypot(dx, dy) <= v) { a.x = tx; a.y = ty; a.way.shift(); if (!a.way.length) { if (p.id === api.me()) { if (!keys.size) arrive(a); a.late = keys.size > 0; } if (seats.some(s => s.x === tx && s.y === ty)) a.dir = 'down'; const sl = sentado(tx, ty); if (sl) a.dir = ty === REUNIAO[sl][0][1] ? 'down' : 'up'; } }
+          if (Math.hypot(dx, dy) <= v) { a.x = tx; a.y = ty; a.way.shift(); if (!a.way.length) { if (p.id === api.me()) { if (!keys.size) arrive(a); a.late = keys.size > 0; } const mz = seats.find(s => s.x === tx && s.y === ty); if (mz) a.dir = mz.cima ? 'up' : 'down'; const sl = sentado(tx, ty); if (sl) a.dir = ty === REUNIAO[sl][0][1] ? 'down' : 'up'; } }
           else { a.x += Math.sign(dx) * Math.min(v, Math.abs(dx)); a.y += Math.sign(dy) * Math.min(v, Math.abs(dy)); }
         } else if (a.late && !keys.size) { a.late = false; arrive(a); }
       });

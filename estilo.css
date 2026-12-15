@@ -269,3 +269,9 @@ body:has(#chat) #toast{bottom:auto;top:12px}
 .v-lista>div{flex-wrap:wrap}.v-lista>div>span{flex:1 1 150px}
 .e-atalhos{right:auto;left:12px;justify-content:flex-start}
 @media(max-width:600px){.e-atalhos{top:12px;bottom:auto;flex-direction:column;align-items:flex-start}}
+
+.prova{width:240px;height:120px;image-rendering:pixelated;background:#dfe6f6;border:2px solid var(--ink)}
+.tipos{border:0;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}.tipos legend{padding:0 0 6px}
+.tipos label{position:relative;display:grid;justify-items:center;gap:4px;padding:8px 4px;border:2px solid #c3cce0;cursor:pointer}.tipos input{position:absolute;opacity:0}
+.tipos label:has(:checked){border-color:var(--ink);background:#fbe9bd}.tipos label:has(:focus-visible){outline:3px solid #3f6fb5;outline-offset:2px}
+.prova[hidden],.so-gente[hidden],.pelo[hidden]{display:none}
