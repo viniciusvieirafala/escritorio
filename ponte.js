@@ -167,7 +167,7 @@
   async function abreVisita() {
     const { data: { session } } = await sb.auth.getSession(); if (!session) return telaVisita();
     const r = await sb.rpc('quem_sou'); if (r.error || r.data !== 'visita') { await sb.auth.signOut({ scope: 'local' }); return telaVisita(r.error ? '' : 'Sua visita terminou. Obrigado por vir!'); }
-    if (aberto) return; aberto = true; eu = session.user.id; papel = 'visita'; const t = $('#porta'); if (t) t.remove(); $('#app').hidden = false; await poe('visita.js?v=3'); setInterval(confere, 30000);
+    if (aberto) return; aberto = true; eu = session.user.id; papel = 'visita'; const t = $('#porta'); if (t) t.remove(); $('#app').hidden = false; await poe('visita.js?v=5'); setInterval(confere, 30000);
   }
   const poe = src => new Promise((ok, nao) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = nao; document.body.append(s); });
   let aberto = false;
@@ -178,15 +178,21 @@
     if (r.error) { if (r.status === 401 || r.error.code === 'PGRST301' || r.error.code === 'PGRST303') { await sb.auth.signOut({ scope: 'local' }); return tela(''); } return tela('', 'Sem ligação com o servidor. Veja a internet e tente de novo.'); }
     if (!r.data || r.data === 'visita') return tela('fora'); if (aberto) return; aberto = true; eu = session.user.id; papel = r.data;
     try { await atualiza(); } catch (e) { aberto = false; return tela('', 'Sem ligação com o servidor. Veja a internet e tente de novo.'); }
-    const t = $('#porta'); if (t) t.remove(); $('#app').hidden = false; await poe('app.js?v=3'); aoVivo();
+    const t = $('#porta'); if (t) t.remove(); $('#app').hidden = false; await poe('app.js?v=5'); aoVivo();
   }
   // pede ao servidor para ler o Bling; a chave do Bling nunca passa por aqui
+  window.mentorWeb = async corpo => { const { data: { session } } = await sb.auth.getSession(); const r = await fetch(URL_ + '/functions/v1/mentor', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CHAVE, Authorization: 'Bearer ' + (session ? session.access_token : '') }, body: JSON.stringify(corpo) }); return r.json(); };
   window.blingWeb = async acao => { const { data: { session } } = await sb.auth.getSession(); const r = await fetch(URL_ + '/functions/v1/bling', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CHAVE, Authorization: 'Bearer ' + (session ? session.access_token : '') }, body: JSON.stringify({ acao }) }); return r.json(); };
   // gera o código que o gestor manda para a pessoa; no banco fica só a marca dele, nunca o código
   window.geraCodigo = async (pid, painel) => {
     const c = sorteia(), hash = await marca(c);
     certo(await sb.from('convites').upsert({ pid, hash, painel, dono: false, expira: new Date(Date.now() + 7 * 864e5).toISOString() })); return c.slice(0, 5) + '-' + c.slice(5);
   };
+  // versão nova no ar: a página se atualiza sozinha quando ninguém está falando nem escrevendo
+  const VER = (document.querySelector('script[src*="vivo.js"]') || { src: '' }).src.split('?v=')[1]; let nova = false;
+  async function veVersao() { try { const r = await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' }), m = r.ok && (await r.text()).match(/vivo\.js\?v=(\w+)/); if (m && VER && m[1] !== VER) nova = true; } catch (e) { } }
+  setInterval(veVersao, 180000); document.addEventListener('visibilitychange', () => { if (!document.hidden) veVersao(); });
+  setInterval(() => { const d = document.querySelector('dialog[open]'), a = document.activeElement; if (nova && !d && !Vivo.emUso() && !(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) && ![...document.querySelectorAll('textarea')].some(t => t.value.trim())) location.reload(); }, 5000);
   addEventListener('hashchange', () => { if (/^#visita=/.test(location.hash) !== !!CONVITE) location.reload(); });
   sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT' && aberto) location.reload(); });
   abre();

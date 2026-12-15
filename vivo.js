@@ -23,9 +23,22 @@ window.Vivo = (() => {
     if (outro || !ligado || !on(u) || !gente.has(eu)) return false;
     const a = pos(eu), b = pos(u); if (!a || !b) return false; const sa = senta(a), sb = senta(b);
     if (sa || sb) return sa && sb && liberado(eu) && liberado(u);
-    const perto = Mapa.lugar(a.x, a.y) === Mapa.lugar(b.x, b.y) && Math.hypot(a.x - b.x, a.y - b.y) <= (pares.has(u) || Date.now() - (ofertas.get(u) || { t: 0 }).t < 15000 ? LONGE : PERTO), k = aceitos.get(u);
+    const lim = pares.has(u) || Date.now() - (ofertas.get(u) || { t: 0 }).t < 15000 ? LONGE : PERTO, perto = junto(a, b, lim), k = aceitos.get(u);
     if (k && perto) k.junto = true; if (k && !perto && k.junto) aceitos.delete(u);
-    return perto && (aceitos.has(u) || (aberto() && vivos.get(u).aberto && visita(u) === euVisita()));
+    if (perto) return aceitos.has(u) || livres(u);
+    // roda de conversa: quem está perto de alguém da roda ouve a roda inteira
+    if (!livres(u)) return false;
+    for (const w of vivos.keys()) { if (w === u || !livres(w)) continue; const c = pos(w); if (c && !senta(c) && junto(a, c, lim) && junto(c, b, lim)) return true; }
+    return false;
+  }
+  const junto = (a, b, lim) => Mapa.lugar(a.x, a.y) === Mapa.lugar(b.x, b.y) && Math.hypot(a.x - b.x, a.y - b.y) <= lim;
+  const livres = u => aberto() && vivos.get(u).aberto && gente.has(u) && visita(u) === euVisita();
+  // verde: é só chegar; amarelo tracejado: precisa pedir; azul: conversando agora
+  function aura(id) {
+    const u = id === op.eu ? eu : uidDe(id); if (!u || !ligado || outro || (u !== eu && !on(u))) return null;
+    const p = pos(u); if (senta(p)) return { cor: '#8a5ad6', r: .8, fala: u === eu ? pares.size > 0 : !!(pares.get(u) || {}).ok };
+    if (u === eu ? [...pares.values()].some(x => x.ok) : (pares.get(u) || {}).ok) return { cor: '#2f7de0', fala: true };
+    const livre = u === eu ? aberto() : vivos.get(u).aberto && visita(u) === euVisita(); return livre ? { cor: '#1f9d4d' } : { cor: '#f0a020', pede: true };
   }
 
   // ---------- ligação entre duas pessoas ----------
@@ -185,11 +198,12 @@ window.Vivo = (() => {
     // botões
     const mostra = noMapa || n || micT || camT || telaT; bar.hidden = !mostra;
     if (outro) troca(bar, '<button class="b s g" data-v="aqui">Usar a conversa aqui</button>');
-    else troca(bar, `<button class="b" data-v="mic" aria-pressed="${!!micT}" aria-label="${micT ? 'Desligar o microfone' : 'Ligar o microfone'}" title="${micT ? 'Desligar o microfone' : 'Ligar o microfone'}">${svg('mic', !micT)}</button><button class="b" data-v="cam" aria-pressed="${!!camT}" aria-label="${camT ? 'Desligar a câmera' : 'Ligar a câmera'}" title="${camT ? 'Desligar a câmera' : 'Ligar a câmera'}">${svg('cam', !camT)}</button>${n && navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia ? `<button class="b" data-v="tela" aria-pressed="${!!telaT}" title="Mostrar a minha tela" aria-label="Mostrar a minha tela">${svg('tela')}</button>` : ''}${sentei ? '<button class="b g" data-v="levanta">Sair da reunião</button>' : '<button class="b" data-v="sentar">Sentar na reunião</button>'}${euVisita() ? '' : `<button class="b s" data-v="aberto" aria-pressed="${meu.aberto}">${meu.aberto ? 'Conversa livre' : 'Só com pedido'}</button>`}${n ? `<button class="b s" data-v="amplia">${ampla ? 'Diminuir' : 'Ampliar'}</button>` : ''}${[...pares.values()].some(p => p.mudo) ? '<button class="b s g" data-v="som">Ativar o som</button>' : ''}`);
-    const l = [...pares.values()], ok = l.filter(p => p.ok).map(p => nome(p.u)), vai = l.filter(p => !p.ok).map(p => nome(p.u)); let t = '';
+    else troca(bar, `<button class="b ${n && !micT ? 'g' : ''}" data-v="mic" aria-pressed="${!!micT}" aria-label="${micT ? 'Desligar o microfone' : 'Ligar o microfone'}" title="${micT ? 'Desligar o microfone' : 'Ligar o microfone'}">${svg('mic', !micT)}${n && !micT ? 'Ligar microfone' : ''}</button><button class="b" data-v="cam" aria-pressed="${!!camT}" aria-label="${camT ? 'Desligar a câmera' : 'Ligar a câmera'}" title="${camT ? 'Desligar a câmera' : 'Ligar a câmera'}">${svg('cam', !camT)}</button>${n && navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia ? `<button class="b" data-v="tela" aria-pressed="${!!telaT}" title="Mostrar a minha tela" aria-label="Mostrar a minha tela">${svg('tela')}</button>` : ''}${sentei ? '<button class="b g" data-v="levanta">Sair da reunião</button>' : '<button class="b" data-v="sentar">Sentar na reunião</button>'}${euVisita() ? '' : `<button class="b s" data-v="aberto" aria-pressed="${meu.aberto}">${meu.aberto ? 'Conversa livre' : 'Só com pedido'}</button>`}${n ? `<button class="b s" data-v="amplia">${ampla ? 'Diminuir' : 'Ampliar'}</button>` : ''}${[...pares.values()].some(p => p.mudo) ? '<button class="b s g" data-v="som">Ativar o som</button>' : ''}`);
+    const l = [...pares.values()], ok = l.filter(p => p.ok).map(p => nome(p.u)), vai = l.filter(p => !p.ok).map(p => nome(p.u)); let t = ''; const ao = op.ao && op.ao();
     if (!ligado) t = 'Ligando a conversa ao vivo...'; else if (outro) t = 'O escritório está aberto em outra aba ou aparelho seu.';
     else if (sentei && euVisita() && !liberado(eu)) t = 'Espere alguém da equipe deixar você entrar na reunião.';
-    else if (ok.length) t = (sentei ? 'Na reunião com ' : 'Conversando com ') + ok.join(', ') + (micT ? '' : '. Seu microfone está desligado.'); else if (vai.length) t = 'Ligando com ' + vai.join(', ') + '...'; else if (sentei) t = 'Você está na sala. Só quem sentar aqui vê e ouve.';
+    else if (ok.length) t = (sentei ? 'Na reunião com ' : 'Conversando com ') + ok.join(', ') + (micT ? '' : '. Seu microfone está desligado.'); else if (vai.length) t = 'Ligando com ' + vai.join(', ') + '...'; else if (!sentei && ao && ao.id) { const w = uidDe(ao.id), q = ao.name; t = !w ? q + ' ainda não criou o login.' : !on(w) ? q + ' não está com o escritório aberto agora.' : pos(w) && senta(pos(w)) ? q + ' está em reunião.' : !aberto() ? 'Você está em Só com pedido. Toque em Conversa livre para abrir.' : !vivos.get(w).aberto ? q + ' prefere receber um pedido antes.' : visita(w) !== euVisita() ? 'Com visitantes, peça para conversar.' : 'Chegue um pouco mais perto de ' + q + '.'; }
+    else if (sentei) t = 'Você está na sala. Só quem sentar aqui vê e ouve.';
     diz.textContent = mostra ? t : ''; diz.hidden = !diz.textContent;
     // imagens
     const quer = new Set(l.map(p => p.u)); if (n && (camT || telaT)) quer.add(eu); [...tiles.children].forEach(x => { if (!quer.has(x.dataset.u)) x.remove(); });
@@ -216,7 +230,7 @@ window.Vivo = (() => {
     addEventListener('pagehide', () => { pares.forEach(p => p.pc.close()); });
   }
   return {
-    liga, anda, pede, sentar, boneco, ativo: () => !!T && ligado, mudouStatus: () => { estado(); },
+    liga, anda, pede, aura, emUso: () => pares.size > 0 || !!(micT || camT || telaT || pedido || entra.size), sentar, boneco, ativo: () => !!T && ligado, mudouStatus: () => { estado(); },
     online: id => { const u = uidDe(id); return !!u && u !== eu && on(u); }, ligadoCom: id => { const p = pares.get(uidDe(id)); return !!p; },
     onde: id => { const u = id === op.eu ? eu : uidDe(id); if (!u) return null; if (u === eu) return meu.x === null ? null : { x: meu.x, y: meu.y, voz: micT ? '🎙' : '' }; const v = vivos.get(u); return v ? { x: v.x, y: v.y, voz: v.mic ? '🎙' : '' } : null; },
     temConta: id => !!uidDe(id), visitantes: () => [...gente.values()].filter(p => p.visita && (on(p.uid) || p.uid === eu)).map(p => ({ id: p.id, name: p.nome, avatar: boneco(p), visita: true, desk: '' })),

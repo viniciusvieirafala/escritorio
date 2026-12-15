@@ -310,12 +310,17 @@ window.Mapa = {
       const ox = Math.round(cx * dpr) / dpr, oy = Math.round(cy * dpr) / dpr;
       g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#8fd07a'; g.fillRect(0, 0, cv.width, cv.height);
       g.setTransform(z * dpr, 0, 0, z * dpr, -ox * dpr, -oy * dpr); g.imageSmoothingEnabled = false; g.drawImage(bg, 0, 0);
+      // aura no chão: quando duas se encostam, a conversa abre
+      if (api.aura) ppl.forEach(p => {
+        const q = api.aura(p.id); if (!q) return; const a = act.get(p.id), r = (q.r || 1.5) * T + (q.fala && !still ? Math.sin(tick / 9) * 1.5 : 0);
+        g.beginPath(); g.arc(a.x * T + 8, a.y * T + 10, r, 0, 7); g.fillStyle = q.cor; g.globalAlpha = q.fala ? .34 : .2; g.fill(); g.globalAlpha = q.fala ? 1 : .75; g.lineWidth = q.fala ? 2 : 1; g.strokeStyle = q.cor; if (q.pede) g.setLineDash([4, 3]); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+      });
       const list = objs.map(o => ({ base: o.base, o }));
       ppl.forEach(p => { const a = act.get(p.id); list.push({ base: a.y * T + 14, p, a }); });
       list.sort((m, n) => m.base - n.base);
       list.forEach(i => {
         if (i.o) return g.drawImage(i.o.c, i.o.x, i.o.y);
-        const st = api.status(i.p.id) || {}; g.globalAlpha = i.p.futuro ? .85 : st.st === 'fora' || st.ausente ? .6 : 1;
+        const st = api.status(i.p.id) || {}; g.globalAlpha = i.p.futuro ? .85 : !st.vivo && (st.st === 'fora' || st.ausente) ? .6 : 1;
         const step = i.a.mv && !still ? 1 + Math.floor(tick / 8) % 2 : 0, bob = !i.a.mv && !still && Math.floor(tick / 40 + i.p.id.length) % 2 ? 1 : 0;
         g.drawImage(sprite(i.p.avatar, i.a.dir, step), Math.round(i.a.x * T) - 2, Math.round(i.a.y * T) - 14 + bob); g.globalAlpha = 1;
       });

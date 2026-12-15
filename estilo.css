@@ -60,7 +60,7 @@ input[type=range]{padding:0;accent-color:var(--ink)}
 .painel .sts{display:flex;gap:6px;flex-wrap:wrap}
 .st{min-height:40px;border:1px solid #aeb8d1;background:#fff;padding:0 10px;display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:500}
 .st i{width:10px;height:10px;flex:none}.st[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
-.falar{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:3}
+.falar{position:absolute;bottom:170px;white-space:nowrap;left:50%;transform:translateX(-50%);z-index:3}
 
 /* quadro de post-its */
 .quadro{background:#222c4a;margin:0 calc(-1*clamp(16px,3vw,36px)) -56px;padding:20px clamp(16px,3vw,36px) 56px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:start;min-height:60vh}
@@ -198,3 +198,4 @@ button.folha{font:inherit;cursor:pointer}
 #vivo.baixo{bottom:calc(84px + env(safe-area-inset-bottom))}
 @media(min-width:1000px){#vivo:not(.ampla):not(.solta) .v-gente{position:fixed;right:16px;top:var(--topo);flex-direction:column;flex-wrap:wrap-reverse;max-height:calc(var(--alt,600px) - 150px)}}
 @media(max-width:700px){.v-gente figure,#vivo.reuniao .v-gente figure{width:132px}.v-bar .b{min-height:44px;padding:0 10px}.v-gente canvas{width:56px;height:56px}}
+#app.visita .falar{bottom:28px}@media(max-width:700px){.falar{bottom:190px}}
