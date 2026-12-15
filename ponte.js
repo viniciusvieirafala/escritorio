@@ -119,25 +119,49 @@
   // dois canais: 'escritorio' só para a equipe (e visitante liberado) e 'visitas', que só fala de quem está na área dos visitantes
   window.canalVivo = () => {
     const privado = { config: { private: true } }, sou = papel === 'visita'; let O = null, V = null, f = null, ult = null, naV = 0, vez = Promise.resolve(), pO = [], pV = [];
-    const canalDe = (n, poe, st) => { const c = sb.channel(n, { config: { private: true, presence: { key: crypto.randomUUID() }, broadcast: { self: false } } }); c.on('presence', { event: 'sync' }, () => { poe(Object.values(c.presenceState()).map(l => l[l.length - 1])); f.gente([...pO, ...pV]); }).on('broadcast', { event: 'anda' }, m => f.anda(m.payload)).subscribe(st); return c; };
+    // um fio = um canal que se cuida: o servidor derruba quem marca presença mais de 5 vezes em 30 s, então a presença é dosada
+    // (quem já está na sala recebe tudo na hora pelo recado 'estado'); se o canal cair, liga de novo sozinho
+    const fio = (n, poe, st) => {
+      let c = null, vivo = false, fim = false, quero, tem = false, usos = [], tm, falha = 0, vistos = new Set();
+      const passa = () => {
+        clearTimeout(tm); if (!vivo || quero === undefined) return; if (!quero && !tem) { quero = undefined; return; }
+        const ag = Date.now(), max = quero ? 4 : 5; usos = usos.filter(t => ag - t < 31000);
+        if (usos.length >= max) { tm = setTimeout(passa, usos[usos.length - max] + 31050 - ag); return; }
+        usos.push(ag); if (quero) { tem = true; c.track(quero); } else { tem = false; c.untrack(); } quero = undefined;
+      };
+      const diz = (event, payload) => { if (vivo) c.send({ type: 'broadcast', event, payload }); };
+      const abre = () => {
+        const k = c = sb.channel(n, { config: { private: true, presence: { key: crypto.randomUUID() }, broadcast: { self: false } } });
+        k.on('presence', { event: 'sync' }, () => {
+          if (k !== c) return; const l = Object.values(k.presenceState()).map(l => l[l.length - 1]), novo = l.some(o => o && !vistos.has(o.s)); vistos = new Set(l.map(o => o && o.s));
+          poe(l); f.gente([...pO, ...pV]);
+          if (novo && tem && quero !== null) setTimeout(() => { if (tem && quero !== null && ult) diz('estado', ult); }, 200 + Math.random() * 600);
+        }).on('broadcast', { event: 'anda' }, m => f.anda(m.payload)).on('broadcast', { event: 'estado' }, m => f.estado(m.payload)).subscribe(s => {
+          if (k !== c || fim) return; vivo = s === 'SUBSCRIBED'; if (vivo) falha = 0; else { tem = false; vistos = new Set(); } st(s);
+          if (s === 'CLOSED') { c = null; setTimeout(() => { if (!fim && !c) abre(); }, Math.min(20000, 1500 * 2 ** falha++)); }
+        });
+      };
+      abre();
+      return { diz, marca: o => { quero = o; passa(); }, fecha: () => { fim = true; vivo = false; clearTimeout(tm); if (c) sb.removeChannel(c); } };
+    };
     const dentro = o => sou || !!o && Mapa.area(o.x, o.y) === 'visitas';
     const portao = () => vez = vez.then(async () => {
-      if (!ult || !V) return; if (dentro(ult)) { if (!sou && Date.now() - naV > 240000) { certo(await sb.rpc('recebe', { sim: true })); naV = Date.now(); } await V.track(ult); }
-      else if (naV) { naV = 0; await V.untrack(); await sb.rpc('recebe', { sim: false }); }
+      if (!ult || !V) return; if (dentro(ult)) { if (!sou && Date.now() - naV > 240000) { certo(await sb.rpc('recebe', { sim: true })); naV = Date.now(); } V.marca(ult); }
+      else if (naV) { naV = 0; V.marca(null); await sb.rpc('recebe', { sim: false }); }
     }).catch(() => { naV = 0; });
     return {
       async liga(g) {
         f = g;
         await sb.realtime.setAuth();
         sb.channel('caixa:' + eu, privado).on('broadcast', { event: 'recado' }, m => f.recado(m.payload)).subscribe();
-        V = canalDe('visitas', l => { pV = l; }, s => { const ok = s === 'SUBSCRIBED'; if (sou) f.ligado(ok); else if (ok) portao(); });
-        if (!sou) O = canalDe('escritorio', l => { pO = l; }, s => f.ligado(s === 'SUBSCRIBED'));
+        V = fio('visitas', l => { pV = l; }, s => { const ok = s === 'SUBSCRIBED'; if (sou) f.ligado(ok); else if (ok) portao(); });
+        if (!sou) O = fio('escritorio', l => { pO = l; }, s => f.ligado(s === 'SUBSCRIBED'));
         setInterval(() => { if (naV) portao(); }, 60000);
       },
       // visitante liberado passa a ver o escritório; sem a liberação, o canal fecha
-      escritorio: sim => { if (!sou || !!O === sim) return; if (sim) O = canalDe('escritorio', l => { pO = l; }, () => { }); else { sb.removeChannel(O); O = null; pO = []; f.gente([...pV]); } },
-      estado: o => { ult = o; if (O && !sou) O.track(o); portao(); },
-      anda: o => { const p = { type: 'broadcast', event: 'anda', payload: o }, era = dentro(ult); if (ult) ult = { ...ult, x: o.x, y: o.y }; if (O && !sou) O.send(p); if (dentro(o) !== era) portao(); else if (V && dentro(o)) V.send(p); },
+      escritorio: sim => { if (!sou || !!O === sim) return; if (sim) O = fio('escritorio', l => { pO = l; }, () => { }); else { O.fecha(); O = null; pO = []; f.gente([...pV]); } },
+      estado: o => { ult = o; if (O && !sou) { O.marca(o); O.diz('estado', o); } if (V && dentro(o)) V.diz('estado', o); portao(); },
+      anda: o => { const era = dentro(ult); if (ult) ult = { ...ult, x: o.x, y: o.y, n: o.n }; if (O && !sou) O.diz('anda', o); if (dentro(o) !== era) portao(); else if (V && dentro(o)) V.diz('anda', o); },
       avisa: async (para, tipo, dados) => certo(await sb.rpc('avisa', { para, tipo, dados })), quem: async () => certo(await sb.rpc('quem_esta')),
       lousa: sala => ({
         le: async () => certo(await sb.from('lousa').select('id,ordem,dados').eq('sala', sala).order('ordem').limit(1000)), poe: async (id, dados) => certo(await sb.from('lousa').insert({ id, dados, sala })), muda: async (id, dados) => certo(await sb.from('lousa').update({ dados }).eq('id', id)), tira: async id => certo(await sb.from('lousa').delete().eq('id', id)), limpa: async () => certo(await sb.from('lousa').delete().eq('sala', sala)),
@@ -193,7 +217,7 @@
   async function abreVisita() {
     const { data: { session } } = await sb.auth.getSession(); if (!session) return telaVisita();
     const r = await sb.rpc('quem_sou'); if (r.error || r.data !== 'visita') { await sb.auth.signOut({ scope: 'local' }); return telaVisita(r.error ? '' : 'Sua visita terminou. Obrigado por vir!'); }
-    if (aberto) return; aberto = true; eu = session.user.id; papel = 'visita'; const t = $('#porta'); if (t) t.remove(); $('#app').hidden = false; tenta(); await poe('espaco.js?v=10'); await poe('visita.js?v=10'); aoVivo(); setInterval(confere, 30000);
+    if (aberto) return; aberto = true; eu = session.user.id; papel = 'visita'; const t = $('#porta'); if (t) t.remove(); $('#app').hidden = false; tenta(); await poe('espaco.js?v=11'); await poe('visita.js?v=11'); aoVivo(); setInterval(confere, 30000);
   }
   const poe = src => new Promise((ok, nao) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = nao; document.body.append(s); });
   let aberto = false;
@@ -204,7 +228,7 @@
     if (r.error) { if (r.status === 401 || r.error.code === 'PGRST301' || r.error.code === 'PGRST303') { await sb.auth.signOut({ scope: 'local' }); return tela(''); } return tela('', 'Sem ligação com o servidor. Veja a internet e tente de novo.'); }
     if (!r.data || r.data === 'visita') return tela('fora'); if (aberto) return; aberto = true; eu = session.user.id; papel = r.data;
     try { await atualiza(); } catch (e) { aberto = false; return tela('', 'Sem ligação com o servidor. Veja a internet e tente de novo.'); }
-    const t = $('#porta'); if (t) t.remove(); $('#app').hidden = false; await poe('chat.js?v=10'); await poe('espaco.js?v=10'); await poe('app.js?v=10'); aoVivo();
+    const t = $('#porta'); if (t) t.remove(); $('#app').hidden = false; await poe('chat.js?v=11'); await poe('espaco.js?v=11'); await poe('app.js?v=11'); aoVivo();
   }
   // pede ao servidor para ler o Bling; a chave do Bling nunca passa por aqui
   window.mentorWeb = async corpo => { const { data: { session } } = await sb.auth.getSession(); const r = await fetch(URL_ + '/functions/v1/mentor', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CHAVE, Authorization: 'Bearer ' + (session ? session.access_token : '') }, body: JSON.stringify(corpo) }); return r.json(); };

@@ -6,7 +6,7 @@ window.Vivo = (() => {
   const ls = { get: k => { try { return localStorage.getItem('cdo-' + k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem('cdo-' + k, v); } catch (e) { } } };
   let T = null, eu = '', op = {}, caixa = null, ligado = false, outro = false, micT = null, camT = null, telaT = null, pedido = null, ampla = false, ultimoSinal = 0, foraDaCadeira = new Map(), negados = new Set(), lista = false, querLousa = false, titulo = '';
   const PRESO = /Claude\//.test(navigator.userAgent), diretos = new Map();
-  const S = crypto.randomUUID(), meu = { u: '', s: S, t: Date.now(), x: null, y: null, mic: false, cam: false, tela: false, aberto: ls.get('aberto') !== '0' };
+  const S = crypto.randomUUID(), meu = { u: '', s: S, n: 0, t: Date.now(), x: null, y: null, mic: false, cam: false, tela: false, aberto: ls.get('aberto') !== '0' };
   const gente = new Map(), vivos = new Map(), pares = new Map(), ofertas = new Map(), soltas = new Map(), aceitos = new Map(), espera = new Map(), chamadas = new Map();
   const ext = u => !!(g(u) || {}).ext, g = u => gente.get(u), nome = u => (g(u) || {}).nome || 'Alguém', visita = u => !!(g(u) || {}).visita, euVisita = () => visita(eu);
   const on = u => vivos.has(u) && gente.has(u), uidDe = id => [...gente.values()].find(p => p.id === id)?.uid;
@@ -188,23 +188,27 @@ window.Vivo = (() => {
 
   // ---------- avisar onde estou ----------
   let et, at, proximo = 0;
-  const estado = () => { clearTimeout(et); et = setTimeout(() => { if (!T || !ligado || meu.x === null) return; Object.assign(meu, { mic: !!micT, cam: !!camT, tela: !!telaT }); T.estado({ ...meu, aberto: aberto() }); }, 60); };
+  const estado = () => { clearTimeout(et); et = setTimeout(() => { if (!T || !ligado || meu.x === null) return; Object.assign(meu, { mic: !!micT, cam: !!camT, tela: !!telaT }); meu.n++; T.estado({ ...meu, aberto: aberto() }); }, 60); };
   // durante a caminhada vai no máximo um aviso a cada 0,35 s; parado, não vai nada
-  function anda(x, y) { if (!T || outro) return; meu.x = x; meu.y = y; clearTimeout(at); const falta = Math.max(0, proximo - Date.now()); at = setTimeout(() => { proximo = Date.now() + 350; if (ligado) T.anda({ u: eu, s: S, x, y }); }, falta); clearTimeout(et); et = setTimeout(estado, 900); }
+  function anda(x, y) { if (!T || outro) return; meu.x = x; meu.y = y; clearTimeout(at); const falta = Math.max(0, proximo - Date.now()); at = setTimeout(() => { proximo = Date.now() + 350; if (ligado) T.anda({ u: eu, s: S, n: ++meu.n, x, y }); }, falta); clearTimeout(et); et = setTimeout(estado, 900); }
   const inteiro = (v, m) => Number.isInteger(v) && v >= 0 && v < m;
+  // n cresce a cada aviso da pessoa: o mais novo vale, venha da presença ou de um recado direto
+  const ficha = v => ({ s: v.s, n: +v.n || 0, t: v.t, x: v.x, y: v.y, px: v.x, py: v.y, mic: !!v.mic, cam: !!v.cam, tela: !!v.tela, aberto: v.aberto !== false, sent: +v.sent || 0, lid: +v.lid || 0 });
+  const vale = v => !!v && !!v.u && !!v.s && inteiro(v.x, Mapa.W) && inteiro(v.y, Mapa.H);
+  function contou(m) { const v = vale(m) && m.u !== eu && vivos.get(m.u); if (!v || v.s !== m.s || !(m.n > v.n)) return; vivos.set(m.u, ficha(m)); op.mudou && op.mudou(); avalia(); }
   function chegou(l) {
     const antes = new Set(vivos.keys()), novo = new Map(); let mais = meu.t, novos = false;
     for (const v of l) {
-      if (!v || !v.u || !v.s || !inteiro(v.x, Mapa.W) || !inteiro(v.y, Mapa.H)) continue;
+      if (!vale(v)) continue;
       if (v.u === eu) { if (v.s !== S && v.t > mais) mais = v.t; continue; }
-      const a = novo.get(v.u); if (!a || v.t > a.t) novo.set(v.u, { s: v.s, t: v.t, x: v.x, y: v.y, px: v.x, py: v.y, mic: !!v.mic, cam: !!v.cam, tela: !!v.tela, aberto: v.aberto !== false, sent: +v.sent || 0, lid: +v.lid || 0 });
+      const a = novo.get(v.u); if (!a || v.t > a.t || v.t === a.t && v.n > a.n) novo.set(v.u, ficha(v));
     }
     const era = outro; outro = mais > meu.t; if (outro && !era) { [...pares.keys()].forEach(u => fecha(u, true)); [micT, camT, telaT].forEach(t => t && t.stop()); micT = camT = telaT = null; }
-    const velho = new Map(vivos); vivos.clear(); novo.forEach((v, u) => { const z = velho.get(u); if (z && z.s === v.s && z.px === v.px && z.py === v.py) { v.x = z.x; v.y = z.y; } vivos.set(u, v); if (!gente.has(u)) novos = true; if (!antes.has(u)) espera.delete(u); });
+    const velho = new Map(vivos); vivos.clear(); novo.forEach((v, u) => { const z = velho.get(u); if (z && z.s === v.s && !v.n && z.px === v.px && z.py === v.py) { v.x = z.x; v.y = z.y; } vivos.set(u, z && z.s === v.s && z.n > v.n ? z : v); if (!gente.has(u)) novos = true; if (!antes.has(u)) espera.delete(u); });
     entra.forEach((_, u) => { if (!vivos.has(u)) entra.delete(u); }); if (pedido && !vivos.has(pedido.u)) { toast(nome(pedido.u) + ' saiu do escritório.'); pedido = null; }
     (novos || [...novo.keys()].some(u => visita(u) && !antes.has(u)) ? releQuem() : Promise.resolve()).then(() => { op.mudou && op.mudou(); avalia(); });
   }
-  function andou(m) { const v = m && vivos.get(m.u); if (!v || v.s !== m.s || !inteiro(m.x, Mapa.W) || !inteiro(m.y, Mapa.H)) return; v.x = m.x; v.y = m.y; }
+  function andou(m) { const v = m && vivos.get(m.u); if (!v || v.s !== m.s || !inteiro(m.x, Mapa.W) || !inteiro(m.y, Mapa.H) || m.n <= v.n) return; v.x = m.x; v.y = m.y; if (m.n) v.n = m.n; }
 
   // ---------- o que aparece na tela ----------
   const IC = {
@@ -270,7 +274,7 @@ window.Vivo = (() => {
   // ---------- ligar ao escritório ----------
   async function liga(o) {
     if (T) return; op = o; eu = meu.u = o.uid; T = o.canal; meu.x = o.x; meu.y = o.y; monta(); await releQuem();
-    T.liga({ gente: chegou, anda: andou, recado: m => { recado(m); }, ligado: s => { ligado = s; if (s) { estado(); releQuem().then(avalia); } else pinta(); } });
+    T.liga({ gente: chegou, anda: andou, estado: contou, recado: m => { recado(m); }, ligado: s => { ligado = s; if (s) { estado(); releQuem().then(avalia); } else pinta(); } });
     setInterval(avalia, 500); setInterval(falando, 250); setInterval(() => { if (!document.hidden) releQuem(); }, 60000);
     setInterval(() => { if (pedido && Date.now() - pedido.t > CHAMA) { manda(pedido.u, 'cancela', {}); toast(nome(pedido.u) + ' não respondeu.'); pedido = null; } entra.forEach((q, u) => { if (Date.now() - q.t > CHAMA + 5000) entra.delete(u); else if (Math.round((Date.now() - q.t) / 1000) % 4 === 3) sino(); }); if (!titulo) titulo = document.title; const q = [...entra.keys()][0]; document.title = q && Date.now() % 2000 < 1000 ? nome(q) + ' está chamando' : titulo; }, 1000);
     addEventListener('pagehide', () => { pares.forEach(p => p.pc.close()); });
