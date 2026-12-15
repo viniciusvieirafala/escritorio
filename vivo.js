@@ -49,12 +49,12 @@ window.Vivo = (() => {
   // ---------- líder da reunião ----------
   // quem da equipe sentou primeiro lidera, até passar para outra pessoa; visitante só lidera se receber ou se não houver equipe na sala
   const dados = u => u === eu ? meu : vivos.get(u) || {}, naSala = s => [eu, ...vivos.keys()].filter(u => gente.has(u) && senta(pos(u)) === s && pode(u, s));
-  function lider(s = senta(pos(eu))) { if (!s) return ''; return naSala(s).sort((a, b) => (dados(b).lid || 0) - (dados(a).lid || 0) || visita(a) - visita(b) || (dados(a).sent || 9e15) - (dados(b).sent || 9e15) || (a < b ? -1 : 1))[0] || ''; }
+  function lider(s = senta(pos(eu))) { if (!s) return ''; const l = naSala(s); if (Date.now() - meu.sent < 8000 && l.some(u => !dados(u).sent)) return ''; return l.sort((a, b) => (dados(b).lid || 0) - (dados(a).lid || 0) || visita(a) - visita(b) || (dados(a).sent || 9e15) - (dados(b).sent || 9e15) || (a < b ? -1 : 1))[0] || ''; }
   let salaEra = '';
   function marcaSala() { const s = senta(pos(eu)) || ''; if (s === salaEra) return; salaEra = s; meu.sent = s ? Date.now() : 0; meu.lid = 0; if (!s) surdo.clear(); pares.forEach(som); estado(); }
   const surdo = new Set(), som = p => { if (p.audio) p.audio.muted = surdo.has(p.u); };
   function naoOuvir(u) { surdo.has(u) ? surdo.delete(u) : surdo.add(u); const p = pares.get(u); if (p) som(p); toast(surdo.has(u) ? `Você não ouve mais ${nome(u)}. Os outros continuam ouvindo.` : `Você voltou a ouvir ${nome(u)}.`); pinta(); }
-  function muta(u) { if (lider() !== eu) return; manda(u, 'muta', {}); }
+  function muta(u) { if (lider() !== eu) return; manda(u, 'muta', { sent: meu.sent, lid: meu.lid }); }
   function mutaTodos() { if (lider() !== eu) return; const l = naSala(senta(pos(eu))).filter(u => u !== eu && dados(u).mic); l.forEach(muta); toast(l.length ? 'Microfones desligados. Quem quiser falar liga de novo.' : 'Todos já estão com o microfone desligado.'); }
   function passaLider(u) { if (lider() !== eu) return; const n = Math.max(0, ...naSala(senta(pos(eu))).map(x => dados(x).lid || 0)) + 1; manda(u, 'lider', { n }); dados(u).lid = n; pinta(); toast(`${nome(u)} agora é líder da sala.`); }
 
@@ -131,7 +131,7 @@ window.Vivo = (() => {
     if (m.tipo === 'resposta') { if (p && p.k === d.k && !p.pronto) { try { await p.pc.setRemoteDescription({ type: 'answer', sdp: d.sdp }); p.pronto = true; await soltaRotas(p); } catch (e) { falhou(p); } } return; }
     if (m.tipo === 'rota') { const l = Array.isArray(d.c) ? d.c.slice(0, 40) : []; if (p && p.k === d.k && p.pronto) { for (const c of l) await p.pc.addIceCandidate(c).catch(() => { }); } else { if (soltas.size > 40) soltas.clear(); soltas.set(d.k, [...(soltas.get(d.k) || []), ...l]); } return; }
     if (m.tipo === 'tchau') { const o = ofertas.get(u); if (o && o.k === d.k) ofertas.delete(u); if (p && p.k === d.k) { espera.set(u, Date.now() + 1500); fecha(u, false); } return; }
-    if (m.tipo === 'muta') { if (lider() === u && micT) { micT.stop(); micT = null; trocaFaixas(); toast(`${nome(u)}, líder da sala, desligou o seu microfone. Ligue de novo quando for falar.`); } return; }
+    if (m.tipo === 'muta') { const v = vivos.get(u); if (v) { v.sent = +d.sent || v.sent; v.lid = Math.max(v.lid || 0, Math.min(+d.lid || 0, 1e6)); } if (lider() === u && micT) { micT.stop(); micT = null; trocaFaixas(); toast(`${nome(u)}, líder da sala, desligou o seu microfone. Ligue de novo quando for falar.`); } return; }
     if (m.tipo === 'lider') { if (lider() === u && Number.isInteger(d.n) && d.n > 0 && d.n < 1e6) { meu.lid = d.n; estado(); toast('Você agora é líder da sala. Pode desligar o microfone dos outros.'); pinta(); } return; }
     if (m.tipo === 'sala') { await releQuem(); return avalia(); }
     if (m.tipo === 'pede') { if (entra.has(u)) return; entra.set(u, { modo: ['reuniao', 'ligar'].includes(d.modo) ? d.modo : 'conversa', sala: d.sala, t: Date.now() }); sino(); return pinta(); }
@@ -246,7 +246,7 @@ window.Vivo = (() => {
     const l = [...pares.values()], ok = l.filter(p => p.ok).map(p => nome(p.u)), vai = l.filter(p => !p.ok).map(p => nome(p.u)); let t = '';
     if (!ligado) t = 'Ligando a conversa ao vivo...'; else if (outro) t = 'O escritório está aberto em outra aba ou aparelho seu.';
     else if (sentei && !dentro) t = ext(eu) ? 'Esta sala é da equipe da Casa. Use a sala dos visitantes.' : 'Espere alguém da equipe deixar você entrar na reunião.';
-    else if (ok.length) t = (sentei ? 'Na reunião com ' : 'Conversando com ') + ok.join(', ') + (dentro ? (lider() === eu ? '. Você é líder da sala' : '. Líder: ' + nome(lider())) : '') + (micT ? '' : PRESO ? '. Aqui dentro do Claude você só ouve. Para falar, abra no Chrome.' : '. Seu microfone está desligado.'); else if (vai.length) t = 'Ligando com ' + vai.join(', ') + '...'; else if (!sentei && ao && ao.id) { const w = uidDe(ao.id), q = ao.name; t = !w ? q + ' ainda não criou o login.' : !on(w) ? q + ' não está com o escritório aberto agora.' : pos(w) && senta(pos(w)) ? q + ' está em reunião.' : !aberto() ? 'Você está em Só com pedido. Toque em Conversa livre para abrir.' : !vivos.get(w).aberto ? q + ' prefere receber um pedido antes.' : visita(w) !== euVisita() ? 'Com visitantes, peça para conversar.' : 'Chegue um pouco mais perto de ' + q + '.'; }
+    else if (ok.length) t = (sentei ? 'Na reunião com ' : 'Conversando com ') + ok.join(', ') + (dentro ? (lider() === eu ? '. Você é líder da sala' : lider() ? '. Líder: ' + nome(lider()) : '') : '') + (micT ? '' : PRESO ? '. Aqui dentro do Claude você só ouve. Para falar, abra no Chrome.' : '. Seu microfone está desligado.'); else if (vai.length) t = 'Ligando com ' + vai.join(', ') + '...'; else if (!sentei && ao && ao.id) { const w = uidDe(ao.id), q = ao.name; t = !w ? q + ' ainda não criou o login.' : !on(w) ? q + ' não está com o escritório aberto agora.' : pos(w) && senta(pos(w)) ? q + ' está em reunião.' : !aberto() ? 'Você está em Só com pedido. Toque em Conversa livre para abrir.' : !vivos.get(w).aberto ? q + ' prefere receber um pedido antes.' : visita(w) !== euVisita() ? 'Com visitantes, peça para conversar.' : 'Chegue um pouco mais perto de ' + q + '.'; }
     else if (sentei) t = 'Você está na sala. Só quem sentar aqui vê e ouve.';
     if (!t && PRESO && noMapa) t = 'Aqui dentro do Claude o microfone é bloqueado. Para falar, abra o escritório no Chrome.';
     if (diz.firstChild.textContent !== t) diz.firstChild.textContent = t; diz.hidden = !mostra || !t || fechou(t);
