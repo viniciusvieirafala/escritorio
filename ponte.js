@@ -1,0 +1,149 @@
+// Liga as telas ao banco: login com e-mail e senha, dados, arquivos e ditado.
+// A chave abaixo é pública por natureza; quem protege os dados são as regras do banco.
+(() => {
+  const URL_ = 'https://exidzchzlyoinpempzzg.supabase.co', CHAVE = 'sb_publishable_iPpynQjQRSbmxIubh27t7w_U9FvI7IT';
+  const sb = supabase.createClient(URL_, CHAVE, { auth: { storageKey: 'cdo-login' } });
+  const $ = q => document.querySelector(q);
+  let eu = null, papel = null;
+  window.sair = async () => { await sb.auth.signOut({ scope: 'local' }); location.replace(location.pathname); };
+
+  // ---------- dados ----------
+  const banco = new Map(), ouvintes = [], escrevendo = new Map();
+  let ligado = false, carga = null;
+  const FOTO = /^(fpriv|fvendas|fgeral|gestor\/arq)\//;
+  const foto = p => ({ metadata: { fromCache: false }, docs: [...banco].filter(([k]) => k.startsWith(p + '/') && k.split('/').length === 2).map(([k, v]) => ({ id: k.slice(p.length + 1), data: () => structuredClone(v.dados) })) });
+  const avisa = cs => ouvintes.forEach(([c, f]) => cs.has(c) && f(foto(c)));
+  const junta = (a, b) => { const o = { ...(a || {}) }; for (const k in b) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) ? junta(o[k] && typeof o[k] === 'object' && !Array.isArray(o[k]) ? o[k] : {}, b[k]) : b[k]; return o; };
+  const erro = e => ({ code: e.code === '42501' ? 'invalid_argument' : e.code === 'P0002' ? 'not_found' : 'rede', message: e.message });
+  const certo = r => { if (r.error) throw erro(r.error); return r.data; };
+  // compara só os horários e baixa apenas o que mudou
+  async function atualiza() {
+    if (carga) return carga;
+    carga = (async () => {
+      const vivos = new Map();
+      for (let i = 0; ; i += 1000) { const l = certo(await sb.from('docs').select('path,em').order('path').range(i, i + 999)); l.forEach(d => vivos.set(d.path, d.em)); if (l.length < 1000) break; }
+      const muda = [...vivos].filter(([p, em]) => !escrevendo.get(p) && (banco.get(p) || {}).em !== em).map(x => x[0]), cs = new Set();
+      for (let i = 0; i < muda.length; i += 60) certo(await sb.from('docs').select('path,dados,em').in('path', muda.slice(i, i + 60))).forEach(d => { if (escrevendo.get(d.path)) return; banco.set(d.path, d); cs.add(d.path.split('/')[0]); });
+      for (const p of [...banco.keys()]) if (!vivos.has(p) && !escrevendo.get(p)) { banco.delete(p); cs.add(p.split('/')[0]); }
+      ligado = true; avisa(cs);
+    })();
+    try { await carga; } finally { carga = null; }
+  }
+  const tenta = () => atualiza().catch(() => { });
+  let vivo = false;
+  function aoVivo() {
+    sb.channel('docs').on('postgres_changes', { event: '*', schema: 'public', table: 'docs' }, m => {
+      if (m.errors && m.errors.length) return tenta();
+      const p = (m.eventType === 'DELETE' ? m.old : m.new).path; if (!p) return tenta(); if (escrevendo.get(p)) return;
+      if (m.eventType === 'DELETE') { if (!banco.delete(p)) return; }
+      else { const a = banco.get(p); if (a && a.em && new Date(a.em) > new Date(m.new.em)) return; banco.set(p, { dados: m.new.dados, em: m.new.em }); }
+      avisa(new Set([p.split('/')[0]]));
+      if (p.startsWith('people/') && papel !== 'owner') confere();
+    }).subscribe(s => { vivo = s === 'SUBSCRIBED'; if (vivo) tenta(); });
+    setInterval(() => { if (!document.hidden && !vivo) tenta(); }, 15000);
+    setInterval(() => { if (!document.hidden) { tenta(); confere(); } }, 120000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) tenta(); });
+    addEventListener('online', tenta);
+  }
+  // acesso bloqueado ou trocado pelo gestor: a página recarrega e mostra a tela certa
+  async function confere() { const r = await sb.rpc('quem_sou'); if (!r.error && r.data !== papel) location.reload(); }
+  async function escreve(p, novo, vai) {
+    const c = p.split('/')[0], grande = FOTO.test(p); escrevendo.set(p, (escrevendo.get(p) || 0) + 1);
+    if (!grande) { if (novo === null) banco.delete(p); else banco.set(p, { dados: structuredClone(novo), em: '' }); avisa(new Set([c])); }
+    let falhou; try { certo(await vai()); } catch (e) { falhou = e; }
+    escrevendo.set(p, escrevendo.get(p) - 1); if (!escrevendo.get(p)) escrevendo.delete(p);
+    if (falhou) { tenta(); throw falhou; }
+  }
+  const db = {
+    doc: p => {
+      const t = FOTO.test(p) ? 'fotos' : 'docs', velho = () => (banco.get(p) || {}).dados;
+      return {
+        get: async () => { const d = t === 'fotos' ? (certo(await sb.from('fotos').select('dados').eq('path', p).maybeSingle()) || {}).dados : velho(); return { exists: !!d, data: () => d && structuredClone(d) }; },
+        set: d => escreve(p, d, () => sb.from(t).upsert({ path: p, dados: d })),
+        update: d => escreve(p, junta(velho(), d), () => sb.rpc('mescla', { p, d })),
+        delete: () => escreve(p, null, () => sb.from(t).delete().eq('path', p))
+      };
+    },
+    collection: c => ({ onSnapshot(f) { ouvintes.push([c, f]); if (ligado) setTimeout(() => f(foto(c))); } })
+  };
+  const user = { isOwner: async () => papel === 'owner', canEdit: async () => papel === 'owner' || papel === 'admin', id: async () => eu, profiles: async () => ({}) };
+
+  // ---------- documentos ----------
+  const caixa = () => sb.storage.from('anexos');
+  const assets = {
+    upload: async (f, o) => { const n = o.area + crypto.randomUUID(); certo(await caixa().upload(n, f, { contentType: o.type })); return { id: n }; },
+    delete: async n => { certo(await caixa().remove([n])); },
+    move: async (n, area) => { const m = area + crypto.randomUUID(); certo(await caixa().move(n, m)); return m; },
+    url: async (n, nome) => certo(await caixa().createSignedUrl(n, 120, /\.(pdf|txt|csv|md)$/i.test(nome) ? {} : { download: nome })).signedUrl
+  };
+
+  // ---------- ditado do próprio navegador ----------
+  const Fala = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const dictation = Fala ? (() => {
+    const P = [], F = [], E = []; let r = null, quer = false, motivo = '';
+    const st = (state, reason) => E.forEach(f => f({ state, reason }));
+    const liga = (ok, nao) => {
+      r = new Fala(); r.lang = 'pt-BR'; r.interimResults = true; r.continuous = !/Android/i.test(navigator.userAgent);
+      let abriu = false, ruim = '';
+      r.onstart = () => { abriu = true; st('listening'); ok && ok(); };
+      r.onresult = e => { let p = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) { if (t.trim()) F.forEach(f => f({ text: t.trim() })); } else p += t; } P.forEach(f => f({ text: p })); };
+      r.onerror = e => { if (e.error !== 'no-speech') ruim = e.error; };
+      r.onend = () => {
+        if (quer && !ruim) { try { return liga(ok && !abriu ? ok : null, nao); } catch (e) { ruim = 'aborted'; } }
+        const c = ['not-allowed', 'service-not-allowed'].includes(ruim) ? 'not_granted' : ['audio-capture', 'language-not-supported'].includes(ruim) ? 'unavailable' : ruim ? 'upstream_error' : '';
+        quer = false; r = null; st('idle', c === 'upstream_error' ? c : motivo || 'stopped'); if (!abriu && nao) nao({ code: c || 'stopped' });
+      };
+      r.start();
+    };
+    document.addEventListener('visibilitychange', () => { if (document.hidden && quer) { motivo = 'hidden'; quer = false; r && r.stop(); } });
+    return {
+      active: () => quer || !!r, onPartial: f => P.push(f), onFinal: f => F.push(f), onState: f => E.push(f),
+      start: () => new Promise((ok, nao) => { if (r) return ok(); quer = true; motivo = ''; st('starting'); try { liga(ok, nao); } catch (e) { quer = false; r = null; st('idle', 'stopped'); nao({ code: 'upstream_error' }); } }),
+      stop: () => new Promise(ok => { if (!r) return ok(); quer = false; st('finishing'); E.push(function f(e) { if (e.state === 'idle') { E.splice(E.indexOf(f), 1); ok(); } }); r.stop(); })
+    };
+  })() : null;
+
+  window.claude = { use: async n => ({ db, user, assets, dictation })[n] || null };
+
+  // ---------- tela de entrada ----------
+  const DIZ = { email: 'Confira o e-mail.', senha: 'Esta senha não serve. Use pelo menos 8 letras ou números, difíceis de adivinhar.', codigo: 'Este código não vale mais ou foi digitado errado. Peça um novo ao Vinicius.', email_usado: 'Este e-mail já é de outra pessoa do escritório.' };
+  const turma = () => { const c = [['#e8b48c', '#3a2416', '#16213e', 'curto'], ['#8d5a3a', '#3a2416', '#e8649a', 'afro'], ['#f3cfb0', '#7a4a22', '#2f9e57', 'longo'], ['#c98d62', '#1d1512', '#f0b94a', 'coque'], ['#e8b48c', '#9aa0ab', '#8a5ad6', 'espetado']]; return c.map(([skin, hair, shirt, style]) => { const a = Mapa.sprite({ skin, hair, shirt, style }), k = document.createElement('canvas'); k.width = k.height = 20; k.getContext('2d').drawImage(a, 0, 0, 20, 20, 0, 0, 20, 20); return `<img src="${k.toDataURL()}" alt="">`; }).join(''); };
+  function tela(modo, aviso = '') {
+    $('#app').hidden = true; let t = $('#porta'); if (!t) { t = document.createElement('main'); t.id = 'porta'; document.body.prepend(t); }
+    const novo = modo === 'codigo';
+    t.innerHTML = `<div class="turma" aria-hidden="true">${turma()}</div><section><h1>Casa da Orquestra</h1>${modo === 'fora' ? `<p>Seu acesso ao escritório está bloqueado. Fale com o Vinicius para liberar.</p><button class="b p" type="button" id="p-sair">Entrar com outra conta</button>` : `<p>${novo ? 'Primeiro acesso, ou esqueceu a senha? Use o código que o Vinicius mandou.' : 'Entre no escritório com o seu e-mail e a sua senha.'}</p><form>
+      ${novo ? '<label class="c">Código<input name="codigo" required autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="14" placeholder="XXXXX-XXXXX"></label>' : ''}
+      <label class="c">E-mail<input name="email" type="email" required autocomplete="username" autocapitalize="none"></label>
+      <label class="c">${novo ? 'Crie a sua senha' : 'Senha'}<input name="senha" type="password" required ${novo ? 'minlength="8" maxlength="72"' : ''} autocomplete="${novo ? 'new-password' : 'current-password'}"></label>
+      ${novo ? '<label class="c">Repita a senha<input name="outra" type="password" required autocomplete="new-password"></label>' : ''}
+      <p class="erro" role="alert">${aviso}</p><button class="b p">${novo ? 'Criar senha e entrar' : 'Entrar'}</button></form><button class="b" type="button" id="p-troca">${novo ? 'Já tenho senha' : 'Tenho um código ou esqueci a senha'}</button>`}</section>`;
+    const s = $('#p-sair'); if (s) s.onclick = sair; const tr = $('#p-troca'); if (tr) tr.onclick = () => tela(novo ? '' : 'codigo');
+    const f = t.querySelector('form'); if (f) f.onsubmit = async e => {
+      e.preventDefault(); const b = f.querySelector('button'), er = f.querySelector('.erro'), email = f.email.value.trim().toLowerCase(), senha = f.senha.value, txt = b.textContent; er.textContent = '';
+      if (novo && senha !== f.outra.value) return er.textContent = 'As duas senhas estão diferentes.';
+      b.disabled = true; b.textContent = 'Abrindo...'; const falha = m => { b.disabled = false; b.textContent = txt; er.textContent = m; };
+      if (novo) { let r; try { const x = await fetch(URL_ + '/functions/v1/entrada', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CHAVE }, body: JSON.stringify({ email, senha, codigo: f.codigo.value }) }); r = await x.json(); } catch (x) { return falha('Sem ligação com o servidor. Veja a internet e tente de novo.'); } if (!r.ok) return falha(DIZ[r.erro] || 'Não deu certo agora. Tente de novo em um minuto.'); }
+      const { error } = await sb.auth.signInWithPassword({ email, password: senha });
+      if (error) return falha(error.code === 'invalid_credentials' ? 'E-mail ou senha errados.' : error.code === 'email_not_confirmed' ? 'Esta conta ainda não foi liberada. Use o código que o Vinicius mandou.' : error.status === 429 ? 'Muitas tentativas. Espere um minuto e tente de novo.' : 'Sem ligação com o servidor. Veja a internet e tente de novo.');
+      abre();
+    };
+  }
+  const poe = src => new Promise((ok, nao) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = nao; document.body.append(s); });
+  let aberto = false;
+  async function abre() {
+    const { data: { session } } = await sb.auth.getSession(); if (!session) return tela('');
+    const r = await sb.rpc('quem_sou');
+    if (r.error) { if (r.status === 401 || r.error.code === 'PGRST301' || r.error.code === 'PGRST303') { await sb.auth.signOut({ scope: 'local' }); return tela(''); } return tela('', 'Sem ligação com o servidor. Veja a internet e tente de novo.'); }
+    if (!r.data) return tela('fora'); if (aberto) return; aberto = true; eu = session.user.id; papel = r.data;
+    try { await atualiza(); } catch (e) { aberto = false; return tela('', 'Sem ligação com o servidor. Veja a internet e tente de novo.'); }
+    const t = $('#porta'); if (t) t.remove(); $('#app').hidden = false; await poe('app.js'); aoVivo();
+  }
+  // gera o código que o gestor manda para a pessoa; no banco fica só a marca dele, nunca o código
+  window.geraCodigo = async (pid, painel) => {
+    const L = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let c = ''; while (c.length < 10) { const n = crypto.getRandomValues(new Uint8Array(1))[0]; if (n < 248) c += L[n % 31]; }
+    const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(c)))].map(b => b.toString(16).padStart(2, '0')).join('');
+    certo(await sb.from('convites').upsert({ pid, hash, painel, dono: false, expira: new Date(Date.now() + 7 * 864e5).toISOString() })); return c.slice(0, 5) + '-' + c.slice(5);
+  };
+  sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT' && aberto) location.reload(); });
+  abre();
+})();

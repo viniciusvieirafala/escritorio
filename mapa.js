@@ -1,0 +1,328 @@
+// Escritório em pixel art: mapa, móveis, bonequinhos e movimento.
+(() => {
+const T = 16, W = 79, H = 28;
+const solid = Array.from({ length: H }, () => Array(W).fill(false));
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const px = (c, col, x, y, w = 1, h = 1) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+const block = (x, y, w, h) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (solid[j]) solid[j][i] = true; };
+
+// ---------- chão e paredes ----------
+const bg = mk(W * T, H * T), b = bg.getContext('2d');
+const rnd = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+
+function wood(x0, y0, w, h, base, line, alt) {
+  px(b, base, x0 * T, y0 * T, w * T, h * T);
+  for (let r = 0; r < h * 2; r++) {
+    const y = y0 * T + r * 8;
+    px(b, line, x0 * T, y + 7, w * T, 1);
+    for (let i = 0; i < w; i += 3) {
+      const off = ((r * 19) % 48) + i * T;
+      if (off < w * T) { px(b, line, x0 * T + off, y, 1, 7); if (rnd(i, r + y0) > .6) px(b, alt, x0 * T + off + 1, y, Math.min(40, w * T - off - 1), 7); }
+    }
+  }
+}
+function carpet(x0, y0, w, h, a, c2, edge) {
+  px(b, a, x0 * T, y0 * T, w * T, h * T);
+  for (let y = 0; y < h * 2; y++) for (let x = 0; x < w * 2; x++) if ((x + y) % 2) px(b, c2, x0 * T + x * 8, y0 * T + y * 8, 8, 8);
+  if (edge) { px(b, edge, x0 * T, y0 * T, w * T, 2); px(b, edge, x0 * T, (y0 + h) * T - 2, w * T, 2); px(b, edge, x0 * T, y0 * T, 2, h * T); px(b, edge, (x0 + w) * T - 2, y0 * T, 2, h * T); }
+}
+function tiles(x0, y0, w, h, a, l) {
+  px(b, a, x0 * T, y0 * T, w * T, h * T);
+  for (let x = 0; x <= w; x++) px(b, l, (x0 + x) * T, y0 * T, 1, h * T);
+  for (let y = 0; y <= h; y++) px(b, l, x0 * T, (y0 + y) * T, w * T, 1);
+}
+// jardim
+px(b, '#8fd07a', 0, 0, W * T, H * T);
+for (let i = 0; i < 900; i++) { const x = Math.floor(rnd(i, 1) * W * T), y = Math.floor(rnd(i, 2) * H * T); px(b, i % 3 ? '#7cc169' : '#a6de90', x, y, 2, 1); }
+wood(3, 13, 38, 14, '#e9c48d', '#d6ab70', '#f0cf9d');           // salão
+carpet(3, 3, 9, 10, '#33508f', '#2e4984');                      // sala do gestor
+carpet(13, 3, 8, 10, '#7f95b8', '#788eb2');                     // reunião
+carpet(22, 3, 9, 10, '#4b4260', '#463d5a');                     // estúdio
+tiles(32, 3, 9, 10, '#f3ece1', '#dfd4c4');                      // café
+tiles(3, 15, 15, 12, '#cfd3da', '#bcc2cc');                     // estoque
+for (let i = 0; i < 15; i++) px(b, i % 2 ? '#16213e' : '#f0b94a', (3 + i) * T, 15 * T, T, 3);
+// caminho no jardim e prédio dos outros departamentos
+px(b, '#e6d6b0', 41 * T, 17 * T, 8 * T, 2 * T); for (let i = 0; i < 16; i++) px(b, '#cdb98c', 41 * T + i * 8, 17 * T + (i % 3) * 10, 6, 2);
+wood(49, 13, 27, 14, '#dcc7a6', '#c9b18b', '#e4d2b5');
+carpet(49, 3, 12, 10, '#6b2f46', '#642b41', '#f0b94a');          // donos
+carpet(62, 3, 14, 10, '#4d8a78', '#478270');                     // financeiro
+carpet(50, 16, 15, 10, '#3f6fb5', '#3b69ad', '#f0b94a');         // marketing
+carpet(68, 16, 7, 10, '#7d5aa8', '#75549e', '#f0b94a');          // organistas
+carpet(20, 20, 20, 6, '#8d2f3c', '#872c39', '#f0b94a');         // palco dos instrumentos
+
+function cap(x, y, w, h) { px(b, '#1c294c', x * T, y * T, w * T, h * T); px(b, '#33457a', x * T, y * T, w * T, 2); block(x, y, w, h); }
+function face(x, y, w, col, dark) {
+  px(b, col, x * T, y * T, w * T, 2 * T); px(b, dark, x * T, (y + 2) * T - 5, w * T, 5);
+  px(b, 'rgba(255,255,255,.14)', x * T, y * T, w * T, 2); px(b, 'rgba(16,24,48,.22)', x * T, (y + 2) * T, w * T, 4); block(x, y, w, 2);
+}
+face(3, 1, 9, '#c9d6ef', '#8a6a3f'); face(13, 1, 8, '#dfe6f3', '#7386ab'); face(22, 1, 9, '#6b5f86', '#3b3350'); face(32, 1, 9, '#f2c36b', '#a86f34');
+cap(2, 0, 40, 1); [2, 12, 21, 31, 41].forEach(x => cap(x, 0, 1, 13)); cap(2, 13, 1, 15); cap(41, 13, 1, 15); cap(2, 27, 40, 1);
+const doors = [[4, 2], [14, 2], [24, 2], [38, 2]];
+for (let x = 3; x < 41; x++) {
+  if (doors.some(d => x >= d[0] && x < d[0] + d[1])) continue;
+  cap(x, 10, 1, 1); face(x, 11, 1, '#b9c7e4', '#8a6a3f');
+}
+face(49, 1, 12, '#e6c9d2', '#8a6a3f'); face(62, 1, 14, '#d3e8df', '#3f7362');
+cap(48, 0, 29, 1); cap(48, 0, 1, 28); cap(61, 0, 1, 13); cap(76, 0, 1, 28); cap(48, 27, 29, 1); cap(66, 16, 1, 11);
+for (let x = 49; x < 76; x++) { if (x === 61 || x === 53 || x === 54 || x === 68 || x === 69) continue; cap(x, 10, 1, 1); face(x, 11, 1, '#e4d9ee', '#8a6a3f'); }
+doors.push([53, 2], [68, 2]);
+[41, 48].forEach(x => { px(b, '#e6d6b0', x * T, 17 * T, T, 2 * T); px(b, '#8a6a3f', x * T, 17 * T - 3, T, 3); px(b, '#8a6a3f', x * T, 19 * T, T, 3); solid[17][x] = solid[18][x] = false; });
+doors.forEach(([x]) => { for (let y = 10; y < 13; y++) { solid[y][x] = solid[y][x + 1] = false; } px(b, '#8a6a3f', x * T - 2, 10 * T, 3, 3 * T); px(b, '#8a6a3f', (x + 2) * T - 1, 10 * T, 3, 3 * T); });
+// entrada da loja
+for (let x = 29; x < 32; x++) solid[27][x] = true;
+px(b, '#9fd8ea', 28 * T, 27 * T + 3, 4 * T, 10); px(b, '#fff', 30 * T - 1, 27 * T + 3, 2, 10);
+for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (x < 2 || x > 76 || (x > 41 && x < 48 && y !== 17 && y !== 18)) solid[y][x] = true;
+
+function windowAt(x, y, w) { px(b, '#1c294c', x * T, y * T + 5, w * T, 20); for (let i = 0; i < w; i++) { px(b, '#a9e0f0', x * T + i * T + 2, y * T + 7, 12, 16); px(b, '#d8f4fa', x * T + i * T + 3, y * T + 8, 4, 8); } }
+windowAt(8, 1, 3); windowAt(34, 1, 2); windowAt(38, 1, 2); windowAt(50, 1, 3); windowAt(57, 1, 3); windowAt(64, 1, 3); windowAt(71, 1, 3);
+// quadro do gestor e quadro branco da reunião
+px(b, '#8a6a3f', 4 * T, T + 6, 40, 20); px(b, '#16213e', 4 * T + 2, T + 8, 36, 16); px(b, '#f0b94a', 4 * T + 8, T + 12, 24, 2); px(b, '#fff', 4 * T + 8, T + 17, 16, 2);
+px(b, '#6d7a99', 14 * T, T + 4, 96, 23); px(b, '#fff', 14 * T + 2, T + 6, 92, 19); px(b, '#d9534f', 14 * T + 8, T + 10, 22, 2); px(b, '#3f6fb5', 14 * T + 8, T + 15, 34, 2); px(b, '#3c9a63', 14 * T + 8, T + 20, 14, 2);
+[0, 1, 2, 3].forEach(i => px(b, '#3f6fb5', 14 * T + 58 + i * 8, T + 22 - (i + 1) * 3, 5, (i + 1) * 3));
+// estúdio: fundo infinito
+px(b, '#f6f6f2', 25 * T, T, 5 * T, 4 * T + 6); px(b, '#e3e3dc', 25 * T, 3 * T, 5 * T, 2); px(b, '#d24b4b', 22 * T + 6, T + 8, 26, 11); px(b, '#fff', 22 * T + 11, T + 12, 16, 3);
+// pôsteres do marketing
+[[57, '#e8649a', '#fff'], [59, '#37b6a2', '#16213e'], [62, '#f0b94a', '#8d2f3c']].forEach(([x, c, d]) => { px(b, '#16213e', x * T, 11 * T + 3, 20, 22); px(b, c, x * T + 2, 11 * T + 5, 16, 18); px(b, d, x * T + 5, 11 * T + 9, 10, 3); px(b, d, x * T + 5, 11 * T + 15, 6, 3); });
+// instrumentos na parede
+function guitar(x, y, col, hi) { px(b, '#5b3a1e', x + 4, y, 2, 12); px(b, '#2b1c10', x + 3, y, 4, 3); px(b, col, x + 1, y + 11, 8, 5); px(b, col, x, y + 15, 10, 7); px(b, hi, x + 1, y + 16, 2, 5); px(b, '#1b120a', x + 4, y + 15, 2, 2); }
+[['#c8652b', '#e68a4f'], ['#b5322f', '#d95a55'], ['#e0a640', '#f4c871'], ['#26324f', '#4a5a82'], ['#7c3f1d', '#a55f33'], ['#2f8f83', '#57b8ab']].forEach((g, i) => guitar(27 * T + 6 + i * 28, 11 * T + 2, ...g));
+// telão da meta
+const TV = { x: 17, y: 11, w: 6 };
+px(b, '#0e1530', TV.x * T, TV.y * T + 1, TV.w * T, 27); px(b, '#f0b94a', TV.x * T, TV.y * T + 1, TV.w * T, 2);
+
+// ---------- móveis ----------
+const objs = [];
+function obj(x, y, w, h, draw, o = {}) {
+  const up = o.up || 0, c = mk(w * T, h * T + up), g = c.getContext('2d');
+  draw(g, w * T, h * T + up);
+  objs.push({ x: x * T, y: y * T - up, c, base: (y + h) * T - (o.lift || 0), kind: o.kind, bx: x, by: y, bw: w, bh: h });
+  if (o.solid !== false) block(x, y, w, h);
+}
+const shadow = (g, w, h) => px(g, 'rgba(16,24,48,.2)', 1, h - 3, w - 2, 3);
+function desk(x, y, o = {}) {
+  const top = o.top || '#fdfdfd', leg = o.leg || '#3a4564', front = o.front || '#cfd7e8';
+  obj(x - 1, y + 1, 3, 1, (g, w, h) => {
+    shadow(g, w, h); px(g, leg, 2, h - 8, 3, 7); px(g, leg, w - 5, h - 8, 3, 7);
+    px(g, front, 0, 14, w, 7); px(g, top, 0, 7, w, 8); px(g, 'rgba(16,24,48,.12)', 0, 14, w, 1);
+    px(g, '#27314f', 4, 0, 13, 9); px(g, '#46557f', 5, 1, 11, 6); px(g, '#27314f', 9, 9, 3, 2);
+    px(g, o.item || '#e8649a', 36, 5, 5, 5); px(g, '#f0b94a', 42, 8, 3, 2); px(g, '#e8edf7', 30, 10, 5, 3);
+  }, { up: 6 });
+}
+function plant(x, y, pot = '#c8652b') {
+  obj(x, y, 1, 1, (g, w, h) => { shadow(g, w, h); px(g, pot, 4, h - 9, 8, 8); px(g, 'rgba(0,0,0,.2)', 4, h - 9, 8, 2); ['#2f8f4e', '#3fae62', '#57c97b'].forEach((c, i) => { px(g, c, 2 + i * 2, 4 + i, 12 - i * 4, 11 - i); px(g, c, 5 + i, 0 + i * 2, 5 - i, 8); }); px(g, '#2f8f4e', 0, 7, 3, 3); px(g, '#2f8f4e', 13, 6, 3, 3); }, { up: 8 });
+}
+function tree(x, y) { obj(x, y, 2, 2, (g, w, h) => { px(g, 'rgba(16,24,48,.18)', 4, h - 4, 24, 4); px(g, '#8a5a34', 13, h - 14, 6, 12); ['#3d9150', '#54ad62', '#74c97a'].forEach((c, i) => { px(g, c, 3 + i * 3, 6 + i * 2, 26 - i * 7, 22 - i * 6); px(g, c, 7 + i * 2, 2 + i * 2, 17 - i * 4, 28 - i * 7); }); }, { up: 8 }); }
+function chair(x, y, c = '#3a4564') { obj(x, y, 1, 1, (g, w, h) => { shadow(g, w, h); px(g, c, 3, 4, 10, 7); px(g, 'rgba(255,255,255,.18)', 3, 4, 10, 2); px(g, '#232c47', 4, 11, 2, 4); px(g, '#232c47', 10, 11, 2, 4); }, { solid: false, lift: 10 }); }
+function sofa(x, y, w, c, hi) { obj(x, y, w, 1, (g, W2, h) => { shadow(g, W2, h); px(g, c, 0, 2, W2, h - 4); px(g, hi, 2, 2, W2 - 4, 6); for (let i = 0; i < w; i++) px(g, hi, 4 + i * T, 11, 11, 6); px(g, c, 0, 8, 3, h - 10); px(g, c, W2 - 3, 8, 3, h - 10); }, { up: 6 }); }
+
+[[0, 1], [0, 6], [0, 12], [0, 18], [0, 23], [42, 3], [45, 6], [42, 10], [45, 13], [42, 21], [45, 23], [77, 2], [77, 9], [77, 16], [77, 22]].forEach(p => tree(...p));
+// sala do gestor
+desk(7, 4, { top: '#b9793f', front: '#8f5828', leg: '#5f3817', item: '#f0b94a' });
+chair(6, 7, '#8d2f3c'); chair(8, 7, '#8d2f3c'); plant(3, 3); plant(11, 8, '#16213e');
+obj(3, 6, 1, 2, (g, w, h) => { shadow(g, w, h); px(g, '#7a4a22', 0, 0, w, h - 2); for (let r = 0; r < 3; r++) { px(g, '#4e2d12', 2, 3 + r * 12, w - 4, 9); ['#d9534f', '#f0b94a', '#3f6fb5', '#3c9a63'].forEach((c, i) => px(g, c, 3 + i * 3, 4 + r * 12, 2, 8)); } }, { up: 8 });
+// reunião
+obj(15, 5, 4, 2, (g, w, h) => { shadow(g, w, h); px(g, '#8f5828', 2, 6, w - 4, h - 9); px(g, '#c88a4c', 0, 4, w, h - 14); px(g, '#dba063', 3, 5, w - 6, 3); px(g, '#fff', 12, 12, 9, 6); px(g, '#fff', 40, 9, 9, 6); px(g, '#3f6fb5', 28, 12, 5, 5); });
+[[15, 4], [17, 4], [16, 7], [18, 7]].forEach(p => chair(...p, '#3f6fb5')); plant(20, 3); plant(13, 9, '#37b6a2');
+// estúdio
+obj(27, 6, 1, 1, (g, w, h) => { shadow(g, w, h); px(g, '#12182c', 7, 12, 2, 12); px(g, '#12182c', 3, 20, 2, 6); px(g, '#12182c', 11, 20, 2, 6); px(g, '#2a3350', 3, 4, 11, 9); px(g, '#8fb7ff', 6, 6, 5, 5); px(g, '#e24a4a', 12, 2, 2, 2); }, { up: 12 });
+[24, 30].forEach(x => obj(x, 4, 1, 1, (g, w, h) => { shadow(g, w, h); px(g, '#12182c', 7, 12, 2, h - 14); px(g, '#12182c', 4, h - 4, 8, 2); px(g, '#fff4c9', 2, 2, 12, 11); px(g, '#12182c', 1, 1, 14, 1); px(g, '#12182c', 1, 13, 14, 1); }, { up: 18 }));
+sofa(22, 8, 2, '#e8649a', '#f48db5'); plant(30, 8, '#37b6a2');
+obj(28, 8, 2, 1, (g, w, h) => { shadow(g, w, h); px(g, '#27314f', 0, 4, w, h - 6); px(g, '#8fb7ff', 3, 0, 12, 8); px(g, '#f0b94a', 20, 6, 8, 3); px(g, '#e24a4a', 20, 11, 3, 3); }, { up: 4 });
+// café
+obj(32, 3, 4, 1, (g, w, h) => { px(g, '#fff', 0, 6, w, 6); px(g, '#8a5a34', 0, 12, w, h - 12); for (let i = 0; i < 4; i++) px(g, '#6f4525', i * T + 2, 14, 12, 8); px(g, '#27314f', 6, 0, 11, 9); px(g, '#e24a4a', 9, 3, 3, 2); px(g, '#7a4ad0', 24, 3, 5, 5); px(g, '#37b6a2', 33, 3, 5, 5); px(g, '#57c97b', 50, 0, 8, 7); }, { up: 8 });
+obj(37, 3, 1, 1, (g, w, h) => { shadow(g, w, h); px(g, '#e9eef8', 1, 0, 14, h - 2); px(g, '#b5c1da', 1, 12, 14, 1); px(g, '#7585a8', 12, 4, 1, 5); px(g, '#7585a8', 12, 15, 1, 6); }, { up: 14 });
+obj(35, 6, 2, 2, (g, w, h) => { shadow(g, w, h); px(g, '#8f5828', 13, 14, 6, 14); px(g, '#c88a4c', 2, 4, w - 4, 16); px(g, '#dba063', 5, 5, w - 10, 3); px(g, '#fff', 8, 9, 5, 5); px(g, '#5b3a1e', 9, 10, 3, 2); px(g, '#e8649a', 20, 10, 5, 5); });
+chair(34, 6, '#e2883b'); chair(37, 7, '#e2883b'); sofa(32, 9, 3, '#2f8f83', '#57b8ab'); plant(40, 3, '#8d2f3c');
+// mesas
+const seats = [
+  { id: 'gestor', n: 'Sala do gestor', x: 7, y: 4 }, { id: 'v1', n: 'Vendas 1', x: 22, y: 15 }, { id: 'v2', n: 'Vendas 2', x: 27, y: 15 }, { id: 'v3', n: 'Vendas 3', x: 32, y: 15 }, { id: 'v4', n: 'Vendas 4', x: 37, y: 15 }, { id: 'e1', n: 'Estoque', x: 11, y: 18 },
+  { id: 'm1', n: 'Marketing 1', x: 52, y: 17 }, { id: 'm2', n: 'Marketing 2', x: 57, y: 17 }, { id: 'm3', n: 'Marketing 3', x: 62, y: 17 }, { id: 'm4', n: 'Marketing 4', x: 52, y: 22 }, { id: 'm5', n: 'Marketing 5', x: 57, y: 22 },
+  { id: 'o1', n: 'Organistas', x: 71, y: 18 }, { id: 'f1', n: 'Financeiro 1', x: 64, y: 5 }, { id: 'f2', n: 'Financeiro 2', x: 69, y: 5 }, { id: 'f3', n: 'Financeiro 3', x: 73, y: 5 }, { id: 'd1', n: 'Donos 1', x: 52, y: 5 }, { id: 'd2', n: 'Donos 2', x: 57, y: 5 }];
+const ITEM = ['#f0b94a', '#57c97b', '#7a4ad0', '#e24a4a', '#37b6a2'], MAD = { top: '#c88a4c', front: '#9b6330', leg: '#5f3817' };
+seats.slice(1).forEach((s, i) => desk(s.x, s.y, { item: ITEM[i % 5], ...(/^[vdo]/.test(s.id) ? MAD : {}) }));
+// estoque: prateleiras, caixas e carrinho
+function shelf(x, y) { obj(x, y, 3, 1, (g, w, h) => { shadow(g, w, h); px(g, '#3a4564', 0, 0, 2, h - 2); px(g, '#3a4564', w - 2, 0, 2, h - 2); [12, 25].forEach((yy, r) => { px(g, '#56638a', 0, yy, w, 2); ['#c99356', '#b9793f', '#d9a868'].forEach((c, i) => { px(g, c, 4 + i * 14, yy - 10 + (i + r) % 2 * 2, 12, 10 - (i + r) % 2 * 2); px(g, '#f2e3c0', 9 + i * 14, yy - 10 + (i + r) % 2 * 2, 2, 5); }); }); }, { up: 14 }); }
+shelf(4, 22); shelf(8, 22); shelf(4, 25); shelf(8, 25);
+obj(4, 17, 2, 2, (g, w, h) => { shadow(g, w, h); px(g, '#b9793f', 1, 14, 18, 19); px(g, '#f2e3c0', 8, 14, 4, 19); px(g, '#d9a868', 17, 20, 14, 13); px(g, '#f2e3c0', 22, 20, 3, 13); px(g, '#c99356', 5, 2, 14, 12); px(g, '#f2e3c0', 10, 2, 3, 12); }, { up: 4 });
+obj(14, 24, 2, 1, (g, w, h) => { shadow(g, w, h); px(g, '#e24a4a', 2, 11, 24, 3); px(g, '#e24a4a', 26, 0, 2, 14); px(g, '#12182c', 4, 14, 4, 4); px(g, '#12182c', 20, 14, 4, 4); px(g, '#c99356', 5, 2, 14, 9); px(g, '#f2e3c0', 11, 2, 2, 9); }, { up: 4 });
+// órgão da Casa das Organistas
+obj(69, 22, 4, 2, (g, w, h) => { shadow(g, w, h); for (let i = 0; i < 11; i++) { const k = Math.abs(5 - i) * 2; px(g, '#e7c873', 5 + i * 5, k, 4, 26 - k); px(g, '#fff0b8', 5 + i * 5, k, 1, 26 - k); } px(g, '#7c3f1d', 0, 24, w, 22); px(g, '#a55f33', 2, 26, w - 4, 4); px(g, '#fff', 8, 32, w - 16, 3); px(g, '#fff', 8, 37, w - 16, 3); for (let i = 0; i < 11; i++) { px(g, '#151b33', 11 + i * 4, 32, 1, 2); px(g, '#151b33', 11 + i * 4, 37, 1, 2); } }, { up: 16, kind: 'orgao' });
+// cofre do financeiro e sofá dos donos
+obj(75, 8, 1, 1, (g, w, h) => { shadow(g, w, h); px(g, '#56638a', 0, 0, 16, h - 2); px(g, '#7585a8', 2, 2, 12, h - 6); px(g, '#f0b94a', 6, 7, 4, 4); }, { up: 6 });
+sofa(50, 9, 2, '#f0b94a', '#ffd98a'); plant(60, 3); plant(60, 8, '#16213e'); plant(62, 3, '#16213e'); plant(62, 8); plant(64, 24, '#f0b94a'); plant(50, 25); plant(75, 14); plant(49, 14, '#37b6a2'); plant(67, 25, '#8d2f3c');
+seats.forEach(s => objs.push({ x: s.x * T, y: s.y * T - 4, base: s.y * T + 2, c: (() => { const c = mk(16, 18), g = c.getContext('2d'); px(g, '#27314f', 2, 0, 12, 13); px(g, '#3f4d78', 3, 1, 10, 9); return c; })() }));
+plant(18, 24, '#16213e'); plant(40, 14); plant(19, 14, '#37b6a2'); plant(3, 14);
+obj(15, 21, 1, 2, (g, w, h) => { shadow(g, w, h); px(g, '#f4f6fb', 0, 0, w, h - 3); px(g, '#b5c1da', 0, 15, w, 1); ['#d2f0c0', '#fbe38a', '#f5c0b8'].forEach((c, i) => px(g, c, 2 + (i % 2) * 6, 3 + i * 6, 5, 4)); px(g, '#7585a8', 13, 20, 1, 8); }, { up: 8, kind: 'geladeira' });
+// piano de cauda
+obj(21, 21, 4, 3, (g, w, h) => {
+  shadow(g, w, h); px(g, '#0f1426', 4, h - 10, 4, 9); px(g, '#0f1426', w - 10, h - 10, 4, 9); px(g, '#0f1426', 30, h - 16, 4, 8);
+  px(g, '#151b33', 0, 12, w, 26); px(g, '#151b33', 6, 2, 34, 12); px(g, '#2a3560', 3, 14, w - 6, 3); px(g, '#2a3560', 9, 4, 28, 3); px(g, '#c99a3e', 10, 19, 40, 2);
+  px(g, '#fff', 3, 31, w - 6, 8); for (let i = 0; i < 14; i++) { px(g, '#b9c1d6', 3 + i * 4, 31, 1, 8); if (i % 7 !== 2 && i % 7 !== 6) px(g, '#151b33', 6 + i * 4, 31, 2, 5); }
+}, { kind: 'piano' });
+obj(22, 24, 2, 1, (g, w, h) => { px(g, '#8d2f3c', 4, 2, 24, 7); px(g, '#151b33', 6, 9, 3, 5); px(g, '#151b33', 23, 9, 3, 5); }, { solid: false, lift: 4 });
+// piano vertical, bateria, violoncelo, saxes
+obj(27, 21, 2, 1, (g, w, h) => { shadow(g, w, h); px(g, '#7c3f1d', 0, 0, w, h - 3); px(g, '#a55f33', 2, 2, w - 4, 8); px(g, '#fff', 1, 16, w - 2, 5); for (let i = 0; i < 7; i++) px(g, '#151b33', 4 + i * 4, 16, 2, 3); }, { up: 14, kind: 'piano' });
+obj(31, 22, 3, 2, (g, w, h) => { shadow(g, w, h); px(g, '#b5322f', 14, 12, 20, 20); px(g, '#f4efe4', 17, 15, 14, 14); px(g, '#d95a55', 4, 14, 12, 9); px(g, '#f4efe4', 4, 12, 12, 3); px(g, '#d95a55', 32, 14, 12, 9); px(g, '#f4efe4', 32, 12, 12, 3); px(g, '#f0c65a', 0, 5, 13, 3); px(g, '#f0c65a', 35, 3, 13, 3); px(g, '#7585a8', 6, 8, 1, 24); px(g, '#7585a8', 41, 6, 1, 26); }, { up: 4, kind: 'bateria' });
+obj(30, 24, 1, 1, (g, w, h) => { px(g, '#5b3a1e', 7, 0, 2, 12); px(g, '#a3521f', 3, 11, 10, 7); px(g, '#a3521f', 2, 17, 12, 10); px(g, '#c8742f', 4, 12, 3, 13); px(g, '#2b1c10', 7, 26, 2, 5); }, { up: 16, kind: 'cordas' });
+[35, 37, 39].forEach((x, i) => obj(x, i % 2 ? 23 : 22, 1, 1, (g, w, h) => { shadow(g, w, h); px(g, '#27314f', 4, h - 6, 8, 2); px(g, '#f0c65a', 5, 2, 2, 16); px(g, '#f0c65a', 5, 16, 8, 4); px(g, '#f0c65a', 10, 10, 4, 8); px(g, '#fff0b8', 11, 10, 2, 2); px(g, '#27314f', 3, 1, 3, 2); px(g, '#c99a3e', 8, 6, 1, 1); px(g, '#c99a3e', 8, 10, 1, 1); }, { up: 10, kind: 'sopro' }));
+
+// ---------- bonequinhos ----------
+const shade = (hex, k) => '#' + [1, 3, 5].map(i => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * k))).toString(16).padStart(2, '0')).join('');
+const okCol = (c, d) => /^#[0-9a-f]{6}$/i.test(c || '') ? c : d;
+const cache = new Map();
+function sprite(a = {}, dir = 'down', step = 0) {
+  const skin = okCol(a.skin, '#e8b48c'), hair = okCol(a.hair, '#3a2416'), shirt = okCol(a.shirt, '#3f6fb5'), st = a.style || 'curto';
+  if (a.ghost) {
+    if (cache.has('fantasma')) return cache.get('fantasma');
+    const c = mk(20, 30), g = c.getContext('2d'); px(g, 'rgba(16,24,48,.2)', 5, 28, 10, 2);
+    px(g, '#8f9dc4', 5, 3, 10, 1); px(g, '#8f9dc4', 3, 5, 14, 20); px(g, '#8f9dc4', 4, 4, 12, 1); px(g, '#fff', 5, 4, 10, 2); px(g, '#fff', 4, 6, 12, 17); [4, 8, 12].forEach(x => { px(g, '#8f9dc4', x, 24, 4, 2); px(g, '#fff', x, 22, 3, 3); });
+    px(g, '#16213e', 6, 10, 2, 3); px(g, '#16213e', 12, 10, 2, 3); px(g, '#f3a9c0', 5, 14, 2, 1); px(g, '#f3a9c0', 13, 14, 2, 1); px(g, '#16213e', 9, 15, 2, 2); cache.set('fantasma', c); return c;
+  }
+  const key = [skin, hair, shirt, st, a.glasses, dir, step].join();
+  if (cache.has(key)) return cache.get(key);
+  const c = mk(20, 30), g = c.getContext('2d'), P = (col, x, y, w, h) => px(g, col, x + 2, y + 2, w, h);
+  const dk = shade(skin, .82), sh = shade(shirt, .78), hi = shade(hair, 1.5), up = dir === 'up', side = dir === 'left' || dir === 'right';
+  px(g, 'rgba(16,24,48,.28)', 4, 27, 12, 3);
+  P('#26304d', 4, 20, 3, 5 - (step === 1 ? 2 : 0)); P('#26304d', 9, 20, 3, 5 - (step === 2 ? 2 : 0));
+  P('#11172a', 4, 24 - (step === 1 ? 2 : 0), 3, 2); P('#11172a', 9, 24 - (step === 2 ? 2 : 0), 3, 2);
+  P(shirt, 3, 13, 10, 8); P(sh, 3, 19, 10, 2); P(shirt, 1, 14, 2, 5); P(shirt, 13, 14, 2, 5); P(skin, 1, 18, 2, 2); P(skin, 13, 18, 2, 2);
+  if (st === 'longo' || st === 'coque') P(hair, 2, 6, 12, st === 'longo' ? 10 : 5);
+  if (st === 'afro') { P(hair, -1, 0, 18, 12); P(hair, 1, -2, 14, 16); }
+  P(skin, 3, 4, 10, 9); P(dk, 4, 12, 8, 1);
+  if (!up) {
+    const o = dir === 'left' ? -1 : dir === 'right' ? 1 : 0;
+    if (!(side && dir === 'right')) P('#1a1426', 5 + o, 8, 2, 2); if (!(side && dir === 'left')) P('#1a1426', 9 + o, 8, 2, 2);
+    P(shade(skin, .7), 7 + o, 11, 2, 1);
+    if (a.glasses) { P('#11172a', 4 + o, 7, 4, 1); P('#11172a', 8 + o, 7, 4, 1); P('#11172a', 4 + o, 10, 4, 1); P('#11172a', 8 + o, 10, 4, 1); P('#11172a', 4 + o, 7, 1, 4); P('#11172a', 11 + o, 7, 1, 4); }
+  } else P(hair, 3, 4, 10, 8);
+  P(hair, 2, 2, 12, 3); P(hair, 3, 1, 10, 2); P(hair, 2, 4, 2, 4); P(hair, 12, 4, 2, 4); P(hi, 5, 2, 4, 1);
+  if (st === 'espetado') { [3, 6, 9, 11].forEach((x, i) => P(hair, x, i % 2 ? -1 : 0, 2, 3)); }
+  if (st === 'cacheado') { [2, 5, 8, 11].forEach((x, i) => P(hair, x, i % 2 ? -1 : 0, 3, 3)); P(hair, 1, 3, 2, 4); P(hair, 13, 3, 2, 4); }
+  if (st === 'coque') { P(hair, 5, -2, 6, 4); P(hi, 6, -1, 2, 1); }
+  if (st === 'longo') { P(hair, 2, 5, 2, 9); P(hair, 12, 5, 2, 9); }
+  if (st === 'afro') { P(hair, 2, 1, 12, 4); P(hi, 1, 2, 2, 2); P(hi, 12, 0, 2, 2); }
+  if (st === 'bone') { P(shirt, 2, 0, 12, 4); P(sh, dir === 'left' ? 0 : 3, 4, dir === 'down' ? 10 : 12, 1); }
+  cache.set(key, c); return c;
+}
+
+// ---------- caminho ----------
+function path(sx, sy, tx, ty) {
+  const free = (x, y) => x >= 0 && y >= 0 && x < W && y < H && !solid[y][x];
+  if (!free(tx, ty)) { let best = null, d = 99; for (let y = ty - 3; y <= ty + 3; y++) for (let x = tx - 3; x <= tx + 3; x++) if (free(x, y)) { const k = Math.hypot(x - tx, y - ty); if (k < d) { d = k; best = [x, y]; } } if (!best) return []; [tx, ty] = best; }
+  const prev = new Map([[sy * W + sx, -1]]), q = [[sx, sy]];
+  while (q.length) {
+    const [x, y] = q.shift(); if (x === tx && y === ty) break;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, k = ny * W + nx; if (free(nx, ny) && !prev.has(k)) { prev.set(k, y * W + x); q.push([nx, ny]); } }
+  }
+  let k = ty * W + tx; if (!prev.has(k)) return [];
+  const out = []; while (k !== -1) { out.unshift([k % W, Math.floor(k / W)]); k = prev.get(k); } return out.slice(1);
+}
+const zoneOf = (x, y) => x < 41 && y >= 3 && y < 10 ? (x < 12 ? 'gestor' : x > 12 && x < 21 ? 'reuniao' : x > 21 && x < 31 ? 'gravando' : x > 31 ? 'pausa' : '') : '';
+const ROOMS = [['Sala do gestor', 7.5, 9.1], ['Reunião', 17, 9.1], ['Estúdio', 26.5, 9.1], ['Café', 36.5, 9.1], ['Estoque', 7, 20.6], ['Vendas', 29.5, 18.6], ['Palco', 30, 25.6], ['Donos', 54.5, 9.1], ['Financeiro', 69, 9.1], ['Marketing', 62, 21.5], ['Casa das Organistas', 71.5, 25.3]];
+
+// ---------- som ----------
+let ac; const notes = [];
+function tone(f, t = 0, d = .5, type = 'triangle') { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(), n = ac.currentTime + t; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(.0001, n); g.gain.exponentialRampToValueAtTime(.16, n + .02); g.gain.exponentialRampToValueAtTime(.0001, n + d); o.connect(g).connect(ac.destination); o.start(n); o.stop(n + d + .05); } catch (e) { } }
+const TUNE = { piano: [262, 330, 392, 523], bateria: [90, 140, 90, 180], cordas: [196, 294, 392, 494], sopro: [349, 440, 523, 698], orgao: [262, 349, 440, 523] };
+function play(o) { (TUNE[o.kind] || TUNE.piano).forEach((f, i) => tone(f, i * .14, .55, o.kind === 'sopro' ? 'square' : o.kind === 'cordas' ? 'sawtooth' : 'triangle')); for (let i = 0; i < 6; i++) notes.push({ x: o.x + o.c.width / 2 + (rnd(i, o.x) - .5) * 30, y: o.y, t: -i * 8, s: i }); }
+function party() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i * .16, .6)); for (let i = 0; i < 40; i++) notes.push({ x: 20 * T + rnd(i, 5) * 20 * T, y: 25 * T - rnd(i, 7) * 40, t: -i * 3, s: i }); }
+
+// ---------- cena ----------
+window.Mapa = {
+  seats, sprite,
+  start(box, api) {
+    const cv = box.querySelector('canvas'), g = cv.getContext('2d'), lay = box.querySelector('.etiquetas');
+    const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    const act = new Map(), keys = new Set(); let z = 2, cx = 0, cy = 0, raf = 0, tick = 0, on = true, zone = '', near = null, dpr = 1, vw = 0, vh = 0;
+    const rooms = ROOMS.map(([n, x, y]) => { const e = document.createElement('span'); e.className = 'sala'; e.textContent = n; lay.append(e); return { e, x: x * T, y: y * T }; });
+    const tv = document.createElement('div'); tv.className = 'telao'; tv.innerHTML = '<b></b><i><u></u></i><span></span>'; lay.append(tv);
+
+    function actor(p) {
+      let a = act.get(p.id); const seat = seats.find(s => s.id === p.desk) || { x: 19, y: 15 }, s = api.status(p.id);
+      const tx = s && Number.isInteger(s.x) && s.x >= 0 && s.x < W ? s.x : seat.x, ty = s && Number.isInteger(s.y) && s.y >= 0 && s.y < H ? s.y : seat.y;
+      if (!a) { a = { x: tx, y: ty, dir: 'down', way: [], k: '' }; const e = document.createElement('button'); e.className = 'nome'; e.onclick = () => api.open(p.id); lay.append(e); a.e = e; a.k = tx + ',' + ty; act.set(p.id, a); }
+      const k = tx + ',' + ty;
+      if (p.id !== api.me() && a.k !== k) { a.k = k; a.way = path(Math.round(a.x), Math.round(a.y), tx, ty); if (!a.way.length) { a.x = tx; a.y = ty; } }
+      return a;
+    }
+    function label(p, a) {
+      const s = api.status(p.id) || {}, info = api.info(p.id), key = [p.name, s.doing, info.label, info.color, p.id === api.me(), near === p.id].join('|');
+      if (a.key === key) return; a.key = key; a.e.replaceChildren();
+      const d = document.createElement('i'); d.style.background = info.color; const n = document.createElement('b'); n.textContent = p.id === api.me() ? 'Você' : p.name; a.e.append(d, n);
+      if (s.doing) { const t = document.createElement('small'); t.textContent = s.doing; a.e.append(t); }
+      a.e.title = p.name + ': ' + info.label; a.e.classList.toggle('eu', p.id === api.me()); a.e.classList.toggle('perto', near === p.id);
+    }
+    function size() {
+      vw = box.clientWidth; vh = box.clientHeight; dpr = Math.min(3, window.devicePixelRatio || 1);
+      const fit = Math.max(vw / (W * T), vh / (H * T)); z = Math.max(2, Math.min(3, fit)); z = Math.ceil(z * dpr) / dpr;
+      cv.width = vw * dpr; cv.height = vh * dpr; cv.style.width = vw + 'px'; cv.style.height = vh + 'px';
+    }
+    const ro = new ResizeObserver(size); ro.observe(box); size();
+
+    function goTo(x, y) { const a = act.get(api.me()); if (a) { a.way = path(Math.round(a.x), Math.round(a.y), x, y); a.vel = a.way.length > 22 ? .3 : .12; } }
+    function arrive(a) {
+      const x = Math.round(a.x), y = Math.round(a.y), me = api.people().find(p => p.id === api.me()); if (!me) return;
+      const seat = seats.find(s => s.id === me.desk), zn = seat && seat.x === x && seat.y === y ? 'mesa' : zoneOf(x, y); api.moved(x, y, zn !== zone ? zn : ''); zone = zn;
+    }
+    let last = 0;
+    function frame(now = 0) {
+      if (!on) return; const dt = Math.min(6, Math.max(.2, (now - last) / 16.7)); last = now; raf = requestAnimationFrame(frame); if (!vw) return; tick++;
+      const ppl = api.people(), me = act.get(api.me());
+      ppl.forEach(p => {
+        const a = actor(p); a.mv = false;
+        if (p.id === api.me() && keys.size && !a.way.length) {
+          const k = [...keys].pop(), d = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[k]; a.dir = k;
+          const nx = Math.round(a.x) + d[0], ny = Math.round(a.y) + d[1]; if (solid[ny] && !solid[ny][nx]) { a.way = [[nx, ny]]; a.vel = .13; }
+        }
+        if (a.way.length) {
+          const [tx, ty] = a.way[0], dx = tx - a.x, dy = ty - a.y, v = (a.vel || .12) * dt; a.mv = true;
+          a.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+          if (Math.hypot(dx, dy) <= v) { a.x = tx; a.y = ty; a.way.shift(); if (!a.way.length) { if (p.id === api.me()) { if (!keys.size) arrive(a); a.late = keys.size > 0; } if (seats.some(s => s.x === tx && s.y === ty)) a.dir = 'down'; } }
+          else { a.x += Math.sign(dx) * Math.min(v, Math.abs(dx)); a.y += Math.sign(dy) * Math.min(v, Math.abs(dy)); }
+        } else if (a.late && !keys.size) { a.late = false; arrive(a); }
+      });
+      act.forEach((a, id) => { if (!ppl.some(p => p.id === id)) { a.e.remove(); act.delete(id); } });
+      let n2 = null, dd = 2.3; if (me) ppl.forEach(p => { const a = act.get(p.id); if (p.id !== api.me()) { const d = Math.hypot(a.x - me.x, a.y - me.y); if (d < dd) { dd = d; n2 = p.id; } } });
+      if (n2 !== near) { near = n2; api.near(near); }
+      // câmera
+      const mw = W * T * z, mh = H * T * z, fx = me ? me.x * T * z + 8 * z : mw / 2, fy = me ? me.y * T * z : mh / 2;
+      const gx = mw <= vw ? (mw - vw) / 2 : Math.max(0, Math.min(mw - vw, fx - vw / 2)), gy = mh <= vh ? (mh - vh) / 2 : Math.max(0, Math.min(mh - vh, fy - vh / 2));
+      const e = tick < 3 || still ? 1 : .12; cx += (gx - cx) * e; cy += (gy - cy) * e;
+      const ox = Math.round(cx * dpr) / dpr, oy = Math.round(cy * dpr) / dpr;
+      g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#8fd07a'; g.fillRect(0, 0, cv.width, cv.height);
+      g.setTransform(z * dpr, 0, 0, z * dpr, -ox * dpr, -oy * dpr); g.imageSmoothingEnabled = false; g.drawImage(bg, 0, 0);
+      const list = objs.map(o => ({ base: o.base, o }));
+      ppl.forEach(p => { const a = act.get(p.id); list.push({ base: a.y * T + 14, p, a }); });
+      list.sort((m, n) => m.base - n.base);
+      list.forEach(i => {
+        if (i.o) return g.drawImage(i.o.c, i.o.x, i.o.y);
+        const st = api.status(i.p.id) || {}; g.globalAlpha = i.p.futuro ? .85 : st.st === 'fora' ? .65 : 1;
+        const step = i.a.mv && !still ? 1 + Math.floor(tick / 8) % 2 : 0, bob = !i.a.mv && !still && Math.floor(tick / 40 + i.p.id.length) % 2 ? 1 : 0;
+        g.drawImage(sprite(i.p.avatar, i.a.dir, step), Math.round(i.a.x * T) - 2, Math.round(i.a.y * T) - 14 + bob); g.globalAlpha = 1;
+      });
+      for (let i = notes.length - 1; i >= 0; i--) { const n = notes[i]; n.t++; if (n.t < 0) continue; if (n.t > 110) { notes.splice(i, 1); continue; } const x = n.x + Math.sin(n.t / 12 + n.s) * 6, y = n.y - n.t * .5, c = ['#f0b94a', '#fff', '#e8649a', '#57c97b'][n.s % 4]; g.globalAlpha = 1 - n.t / 110; g.fillStyle = c; g.fillRect(x, y, 4, 3); g.fillRect(x + 3, y - 8, 1, 9); g.fillRect(x + 3, y - 8, 4, 2); g.globalAlpha = 1; }
+      // etiquetas
+      const put = (el, x, y, anchor) => { el.style.transform = `translate(${Math.round(x * z - ox)}px,${Math.round(y * z - oy)}px) ${anchor}`; };
+      rooms.forEach(r => put(r.e, r.x, r.y, 'translate(-50%,-50%)'));
+      ppl.forEach(p => { const a = act.get(p.id); label(p, a); put(a.e, a.x * T + 8, a.y * T - 15, 'translate(-50%,-100%)'); a.e.style.zIndex = near === p.id ? 99 : Math.round(a.y); });
+      const m = api.meta(); tv.style.width = (TV.w * T - 8) * z + 'px'; tv.style.height = 22 * z + 'px'; tv.style.fontSize = 6.8 * z + 'px'; put(tv, TV.x * T + 4, TV.y * T + 4, '');
+      if (tv.dataset.k !== m.key) { tv.dataset.k = m.key; tv.children[0].textContent = m.big; tv.querySelector('u').style.width = m.pct + '%'; tv.children[2].textContent = m.small; }
+    }
+    cv.onclick = ev => {
+      box.focus({ preventScroll: true });
+      const r = cv.getBoundingClientRect(), wx = (ev.clientX - r.left + cx) / z, wy = (ev.clientY - r.top + cy) / z;
+      const hit = api.people().find(p => { const a = act.get(p.id); return p.id !== api.me() && a && wx > a.x * T - 1 && wx < a.x * T + 17 && wy > a.y * T - 13 && wy < a.y * T + 15; });
+      if (hit) return api.open(hit.id);
+      const o = objs.find(o => o.kind && wx > o.x && wx < o.x + o.c.width && wy > o.y && wy < o.y + o.c.height);
+      if (o) { if (o.kind === 'geladeira') return api.geladeira(); play(o); goTo(o.bx + Math.floor(o.bw / 2), o.by + o.bh); return; }
+      goTo(Math.floor(wx / T), Math.floor(wy / T));
+    };
+    const K = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'up', w: 'up', ArrowDown: 'down', s: 'down' };
+    const typing = e => /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || document.querySelector('dialog[open]') || e.metaKey || e.ctrlKey;
+    const kd = e => { const k = K[e.key]; if (k && !typing(e)) { e.preventDefault(); keys.add(k); } }, ku = e => keys.delete(K[e.key]), bl = () => keys.clear();
+    addEventListener('keydown', kd); addEventListener('keyup', ku); addEventListener('blur', bl);
+    frame();
+    return { goTo, party, setor(x, y) { goTo(x, y); }, go(id) { const a = act.get(id); if (a) goTo(Math.round(a.x) + 1, Math.round(a.y)); }, stop() { on = false; cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('blur', bl); } };
+  }
+};
+})();
