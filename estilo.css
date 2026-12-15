@@ -178,21 +178,39 @@ body:has(#dlg[open]) #toast{bottom:auto;top:12px}
 .turma{display:flex;gap:6px}.turma img{width:64px;height:64px;image-rendering:pixelated;margin-bottom:-6px}
 button.folha{font:inherit;cursor:pointer}
 /* conversa ao vivo */
-#vivo{position:fixed;z-index:40;display:grid;gap:8px;justify-items:start;align-content:start;pointer-events:none;width:max-content}
+#vivo{position:fixed;z-index:40;display:flex;flex-direction:column;gap:8px;pointer-events:none}
 #vivo>*{pointer-events:auto;max-width:100%}
-.v-ped{display:grid;gap:8px}.v-ped:empty{display:none}.v-ped>div{background:#fff;border:3px solid var(--ink);padding:10px 12px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
-.v-bar{display:flex;flex-wrap:wrap;gap:6px}.v-bar .b{min-height:44px;padding:0 12px;font-size:15px}.v-bar .b[aria-pressed=true]:not(.s){background:var(--gold)}
+.v-lista{order:0}.v-ped{order:1}.v-gente{order:2}.v-diz{order:3}.v-bar{order:4}
+#vivo.naloja{align-items:center}#vivo.solta{right:16px;bottom:16px;align-items:flex-end;max-width:min(760px,calc(100vw - 32px))}#vivo.baixo{left:8px;right:8px;bottom:calc(84px + env(safe-area-inset-bottom));align-items:center}
+#vivo.ampla{background:#16213e;padding:12px;border:3px solid var(--ink);pointer-events:auto;z-index:41}
+.v-lista:empty,.v-ped:empty,.v-gente:empty{display:none}
+.v-lista{background:#fff;border:3px solid var(--ink);padding:12px;display:grid;gap:8px;width:min(440px,100%);max-height:46vh;overflow:auto}
+.v-lista>b{font-size:17px}.v-lista>div{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:8px}.v-lista i{width:12px;height:12px;border-radius:50%;flex:none}.v-lista span{flex:1;min-width:0;font-weight:500}.v-lista small{display:block;font-weight:400;font-size:14px;color:var(--mut)}
+.v-ped{display:grid;gap:8px}.v-ped>div{background:#fff;border:3px solid var(--ink);padding:10px 12px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.v-bar{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;background:var(--deep);padding:6px}.v-bar .b{min-height:44px;padding:0 12px;font-size:15px}.v-bar .b[aria-pressed=true]:not(.s){background:var(--gold)}
 .v-diz{background:var(--deep);color:#fff;padding:6px 10px;font-size:14px;line-height:1.35}
-.v-gente{display:flex;flex-wrap:wrap;gap:8px}.v-gente:empty{display:none}
+.v-gente{display:flex;flex-wrap:wrap;gap:8px}
+#vivo.naloja .v-gente{position:fixed;top:var(--topo);left:var(--esq);right:10px;justify-content:flex-end}
 .v-gente figure{position:relative;margin:0;width:168px;aspect-ratio:16/10;background:#2b3a66;border:3px solid var(--ink);display:grid;place-items:center;overflow:hidden}
 .v-gente figure.fala{border-color:#57c97b}
 .v-gente video{width:100%;height:100%;object-fit:cover}.v-gente .mostra video{object-fit:contain;background:#000}.v-gente .espelho video{transform:scaleX(-1)}
 .v-gente canvas{width:80px;height:80px;image-rendering:pixelated;margin-top:8px}
 .v-gente figcaption{position:absolute;left:0;bottom:0;max-width:100%;background:var(--deep);color:#fff;font-size:13px;padding:2px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .v-gente figure .b{position:absolute;right:4px;top:4px;min-height:32px}
-#vivo.reuniao .v-gente figure{width:220px}
-#vivo.ampla{background:#16213e;padding:12px;border:3px solid var(--ink);display:flex;flex-direction:column;pointer-events:auto;z-index:41}
+#vivo.naloja.reuniao .v-gente figure{width:210px}
 #vivo.ampla .v-gente{flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-content:center;overflow:auto}#vivo.ampla .v-gente figure{width:100%}#vivo.ampla .mostra{grid-column:1/-1}#vivo.ampla .v-gente canvas{width:120px;height:120px}
+@media(min-width:1000px){#vivo.naloja .v-gente{left:auto;flex-direction:column;flex-wrap:wrap-reverse;max-height:max(150px,var(--alt,600px))}}
+@media(max-width:700px){#vivo .v-gente figure,#vivo.naloja.reuniao .v-gente figure{width:112px}.v-bar .b{padding:0 9px;font-size:14px}.v-gente canvas{width:52px;height:52px}}
+/* lousa da reunião */
+#lousa{position:fixed;z-index:39;background:#dfe5f2;display:flex;flex-direction:column;border:3px solid var(--ink)}
+.l-bar{display:flex;flex-wrap:wrap;gap:6px 14px;padding:8px;background:#fff;border-bottom:3px solid var(--ink);align-items:center}.l-bar>div{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.l-bar .b.s{min-height:40px;min-width:40px;padding:0 9px}.l-bar .b[aria-pressed=true]{background:var(--gold)}
+.l-cor{width:34px;height:34px;border:3px solid #fff;outline:1px solid #aeb8d1;padding:0}.l-cor[aria-pressed=true]{outline:3px solid var(--ink)}
+.l-area{flex:1;min-height:0;position:relative;display:grid;place-items:center;overflow:hidden}.l-area canvas{touch-action:none;background:#fff;box-shadow:0 0 0 2px #aeb8d1}
+.l-vazio{position:absolute;pointer-events:none;color:var(--mut);font-size:18px;text-align:center;padding:0 20px}
+.l-texto{position:absolute;min-width:140px;min-height:1.6em;padding:0;border:0;outline:2px dashed #257de0;background:rgba(255,255,255,.9);font-family:var(--txt);font-weight:500;line-height:1.25;resize:both}
+.l-form{position:absolute;inset:0;margin:auto;width:min(440px,calc(100% - 16px));height:max-content;max-height:calc(100% - 8px);overflow:auto;background:#fff;border:3px solid var(--ink);padding:16px;display:grid;gap:10px}.l-form .fim{display:flex;gap:8px;justify-content:flex-end}
+body:has(#lousa) .mapa .painel,body:has(#lousa) .mapa>.datas{visibility:hidden}
+@media(max-width:700px){.l-bar{flex-wrap:nowrap;overflow-x:auto;padding:6px}.l-bar>div{flex-wrap:nowrap;flex:none}.l-bar .b,.l-cor{flex:none}}
 #app.visita{grid-template:auto minmax(0,1fr)/minmax(0,1fr)}#app.visita #nav{display:none}#app.visita #topo,#app.visita #vista{grid-column:1}#app.visita #topo{display:flex;justify-content:space-between}#app.visita #topo .b{background:transparent;color:#fff;border-color:#cdd6ee}
 #vivo.solta{right:16px;bottom:16px;justify-items:end;align-content:end}#vivo.solta .v-gente{justify-content:end}#vivo.solta .v-gente figure{width:168px}
 #vivo.baixo{bottom:calc(84px + env(safe-area-inset-bottom))}

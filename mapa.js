@@ -336,13 +336,13 @@ window.Mapa = {
       box.focus({ preventScroll: true });
       const r = cv.getBoundingClientRect(), wx = (ev.clientX - r.left + cx) / z, wy = (ev.clientY - r.top + cy) / z;
       const hit = api.people().find(p => { const a = act.get(p.id); return p.id !== api.me() && a && wx > a.x * T - 1 && wx < a.x * T + 17 && wy > a.y * T - 13 && wy < a.y * T + 15; });
-      if (hit) return api.open(hit.id);
+      if (hit) return api.open(hit.id); if (api.lousa && wx > 14 * T && wx < 20 * T && wy > T && wy < 2 * T + 14) return api.lousa();
       const o = objs.find(o => o.kind && wx > o.x && wx < o.x + o.c.width && wy > o.y && wy < o.y + o.c.height);
       if (o) { if (o.kind === 'geladeira') return api.geladeira(); play(o); goTo(o.bx + Math.floor(o.bw / 2), o.by + o.bh); return; }
       goTo(Math.floor(wx / T), Math.floor(wy / T));
     };
     const K = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'up', w: 'up', ArrowDown: 'down', s: 'down' };
-    const typing = e => /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || document.querySelector('dialog[open]') || e.metaKey || e.ctrlKey;
+    const typing = e => /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || document.querySelector('dialog[open],#lousa') || e.metaKey || e.ctrlKey;
     const kd = e => { const k = K[e.key]; if (k && !typing(e)) { e.preventDefault(); keys.add(k); } }, ku = e => keys.delete(K[e.key]), bl = () => keys.clear();
     addEventListener('keydown', kd); addEventListener('keyup', ku); addEventListener('blur', bl);
     frame();
