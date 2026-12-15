@@ -1,6 +1,6 @@
 // Escritório em pixel art: mapa, móveis, bonequinhos e movimento.
 (() => {
-const T = 16, W = 128, H = 60;
+const T = 16, W = 150, H = 60;
 const solid = Array.from({ length: H }, () => Array(W).fill(false));
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const px = (c, col, x, y, w = 1, h = 1) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
@@ -97,10 +97,17 @@ wood(107, 41, 18, 13, '#d9b8a0', '#bf9a81', '#e5c9b5'); carpet(109, 43, 14, 9, '
 // casa das organistas, num prédio só dela, toda vermelha
 wood(89, 6, 16, 10, '#f3cdbf', '#dba897', '#f9dcd1'); carpet(89, 8, 16, 6, '#c22f34', '#b7292f', '#f0b94a'); predio(88, 3, 18, 14, '#e0403f', '#8f1620');
 [[88, 3, 18, 1], [88, 3, 1, 14], [105, 3, 1, 14], [88, 16, 18, 1]].forEach(([x, y, w, h]) => { px(b, '#a81c26', x * T, y * T, w * T, h * T); px(b, '#d8484c', x * T, y * T, w * T, 2); }); porta(96, 16, 2, 1, '#f3cdbf');
+// ambiente do facilitador, num prédio só dele: em cima mesa, tarefas, café e descanso; um corredor no meio; embaixo reunião, treino, brainstorm e mural
+wood(108, 4, 40, 23, '#dcbc8c', '#c6a473', '#e8cfa5'); carpet(109, 5, 8, 6, '#33508f', '#2e4984', '#f0b94a'); carpet(118, 5, 7, 6, '#2f8f83', '#2b857a', '#f0b94a'); tiles(127, 4, 10, 7, '#f3ead9', '#e2d3b8'); carpet(138, 4, 10, 7, '#5f9a6a', '#589163'); carpet(108, 11, 40, 3, '#33508f', '#2e4984', '#f0b94a');
+carpet(108, 17, 6, 10, '#7f95b8', '#788eb2'); carpet(118, 17, 9, 10, '#8d2f3c', '#872c39'); carpet(128, 17, 10, 10, '#e3b04a', '#dca640'); carpet(139, 17, 9, 10, '#6f5aa8', '#6853a0'); carpet(115, 14, 2, 13, '#33508f', '#2e4984');
+predio(107, 1, 42, 27, '#c9d6ef', '#8a6a3f'); cap(126, 4, 1, 7); cap(137, 4, 1, 7);
+deita(108, 115, 14, [], '#dfe6f3', '#7386ab'); deita(117, 127, 14, [], '#f2c36b', '#a86f34'); deita(127, 138, 14, [129], '#fbeecb', '#b98a35', '#e3b04a'); deita(138, 148, 14, [139], '#d9cff2', '#5a4790', '#6f5aa8');
+[114, 117, 127, 138].forEach(x => cap(x, 14, 1, 13)); porta(114, 21, 1, 2, '#7f95b8', 1); porta(117, 21, 1, 2, '#8d2f3c', 1); porta(115, 27, 2, 1, '#33508f'); via(115, 28, 2, 1);
+px(b, '#b07a41', 119 * T, 17 * T, 7 * T, 3 * T); for (let i = 0; i < 6; i++) px(b, '#c88a4c', 119 * T, 17 * T + i * 8, 7 * T, 6); px(b, '#f0b94a', 119 * T, 20 * T - 3, 7 * T, 3); // palco do treino
 px(b, '#e9c48d', 29 * T, 27 * T, 2 * T, T); px(b, '#9fd8ea', 28 * T + 3, 27 * T + 2, 10, 12); px(b, '#9fd8ea', 31 * T + 3, 27 * T + 2, 10, 12);
 
 function windowAt(x, y, w) { px(b, '#1c294c', x * T, y * T + 5, w * T, 20); for (let i = 0; i < w; i++) { px(b, '#a9e0f0', x * T + i * T + 2, y * T + 7, 12, 16); px(b, '#d8f4fa', x * T + i * T + 3, y * T + 8, 4, 8); } }
-windowAt(8, 1, 3); windowAt(19, 34, 3); windowAt(24, 34, 3); windowAt(51, 34, 2); windowAt(90, 4, 3); windowAt(101, 4, 3); windowAt(108, 39, 3); windowAt(120, 39, 3); windowAt(34, 1, 2); windowAt(38, 1, 2); windowAt(50, 1, 3); windowAt(57, 1, 3); windowAt(64, 1, 3); windowAt(71, 1, 3);
+windowAt(8, 1, 3); windowAt(109, 2, 3); windowAt(113, 2, 3); windowAt(131, 2, 3); windowAt(139, 2, 3); windowAt(144, 2, 3); windowAt(19, 34, 3); windowAt(24, 34, 3); windowAt(51, 34, 2); windowAt(90, 4, 3); windowAt(101, 4, 3); windowAt(108, 39, 3); windowAt(120, 39, 3); windowAt(34, 1, 2); windowAt(38, 1, 2); windowAt(50, 1, 3); windowAt(57, 1, 3); windowAt(64, 1, 3); windowAt(71, 1, 3);
 // quadro do gestor e quadro branco da reunião
 px(b, '#8a6a3f', 4 * T, T + 6, 40, 20); px(b, '#16213e', 4 * T + 2, T + 8, 36, 16); px(b, '#f0b94a', 4 * T + 8, T + 12, 24, 2); px(b, '#fff', 4 * T + 8, T + 17, 16, 2);
 px(b, '#6d7a99', 14 * T, T + 4, 96, 23); px(b, '#fff', 14 * T + 2, T + 6, 92, 19); px(b, '#d9534f', 14 * T + 8, T + 10, 22, 2); px(b, '#3f6fb5', 14 * T + 8, T + 15, 34, 2); px(b, '#3c9a63', 14 * T + 8, T + 20, 14, 2);
@@ -115,12 +122,13 @@ function quadro(tipo, area, x, y, w) {
   PONTOS.push([tipo, area, x, y, w, 2]); const X = x * T, Y = y * T + 3, L = w * T, R = (c, a, d, e, f) => px(b, c, X + a, Y + d, e, f);
   R('#5d6885', 0, 0, L, 25); R(tipo === 'metricas' ? '#16213e' : tipo === 'mural' ? '#c99a62' : '#fff', 2, 2, L - 4, 21);
   if (tipo === 'lousa') { R('#d9534f', 8, 6, 22, 2); R('#3f6fb5', 8, 11, 34, 2); R('#3c9a63', 8, 16, 16, 2); [4, 9, 6, 13].forEach((n, i) => R('#3f6fb5', L - 36 + i * 7, 20 - n, 5, n)); }
+  else if (tipo === 'treino') { R('#16213e', 2, 2, L - 4, 21); R('#e24a4a', 7, 6, 5, 5); R('#fff', 16, 7, 24, 3); for (let i = 0; i < 11; i++) R('#6ff2ff', 7 + i * 6, 19 - (i * 5 % 7), 3, 2 + (i * 5 % 7)); }
   else if (tipo === 'metricas') { [5, 9, 7, 12, 10, 15].forEach((n, i) => R(i === 5 ? '#f0b94a' : '#6f97d3', 8 + i * 9, 20 - n, 6, n)); R('#57c97b', L - 24, 6, 16, 3); R('#8fa3d1', L - 24, 12, 12, 2); R('#8fa3d1', L - 24, 16, 14, 2); }
   else for (let i = 0; i < (L - 10) / 12; i++) { const c = ['#fbe38a', '#f5b8c8', '#b9e3f2', '#cdeeb8'][(i + x) % 4]; R(c, 5 + i * 12, 4 + (i % 3), 9, 8); R('rgba(16,24,48,.35)', 7 + i * 12, 7 + (i % 3), 5, 1); if (i % 2) { R(['#f5b8c8', '#fbe38a'][i % 4 >> 1], 5 + i * 12, 14, 9, 7); R('rgba(16,24,48,.35)', 7 + i * 12, 17, 5, 1); } }
 }
 quadro('lousa', 'visitas', 6, 34, 7); quadro('ideias', 'visitas', 32, 34, 7); quadro('mural', 'visitas', 25, 46, 8);
 quadro('lousa', 'mktext', 54, 34, 6); quadro('ideias', 'mktext', 63, 34, 6); quadro('metricas', 'mktext', 72, 34, 4); quadro('mural', 'mktext', 52, 46, 5); quadro('criativos', 'mktext', 60, 46, 5);
-quadro('mural', 'onyx', 86, 34, 3); quadro('mural', 'teclasom', 112, 39, 3);
+quadro('tarefas', 'vini', 118, 2, 7); quadro('treino', 'vini', 119, 15, 6); quadro('lousa', 'brain', 132, 15, 5); quadro('mural', 'vini', 141, 15, 6); quadro('mural', 'onyx', 86, 34, 3); quadro('mural', 'teclasom', 112, 39, 3);
 // instrumentos na parede
 function guitar(x, y, col, hi) { px(b, '#5b3a1e', x + 4, y, 2, 12); px(b, '#2b1c10', x + 3, y, 4, 3); px(b, col, x + 1, y + 11, 8, 5); px(b, col, x, y + 15, 10, 7); px(b, hi, x + 1, y + 16, 2, 5); px(b, '#1b120a', x + 4, y + 15, 2, 2); }
 [['#c8652b', '#e68a4f'], ['#b5322f', '#d95a55'], ['#e0a640', '#f4c871'], ['#26324f', '#4a5a82'], ['#7c3f1d', '#a55f33'], ['#2f8f83', '#57b8ab']].forEach((g, i) => guitar(27 * T + 6 + i * 28, 11 * T + 2, ...g));
@@ -155,14 +163,21 @@ function sofa(x, y, w, c, hi) { obj(x, y, w, 1, (g, W2, h) => { shadow(g, W2, h)
 
 [[0, 1], [0, 6], [0, 12], [0, 18], [0, 23], [42, 3], [45, 6], [42, 10], [45, 13], [42, 21], [46, 23], [77, 2], [77, 9], [77, 16], [77, 22]].forEach(p => { tree(...p); usa(p[0] - 1, p[1] - 1, 4, 4); });
 for (let i = 0; i < 420; i++) { const x = Math.floor(rnd(i, 21) * (W - 2)), y = 1 + Math.floor(rnd(i, 43) * (H - 3)); let ok = true; for (let j = y - 1; j < y + 3; j++) for (let k = x - 1; k < x + 3; k++) if (uso[j] && uso[j][k]) ok = false; if (ok) { tree(x, y); usa(x - 1, y - 1, 5, 5); } }
-// sala do facilitador
+// sala do facilitador: mesa de direção, estante, sofá
+obj(110, 7, 5, 1, (g, w, h) => { shadow(g, w, h); px(g, '#5f3817', 3, h - 8, 5, 7); px(g, '#5f3817', w - 8, h - 8, 5, 7); px(g, '#8f5828', 0, 14, w, 8); px(g, '#f0b94a', 0, 20, w, 1); px(g, '#b9793f', 0, 6, w, 9); px(g, '#d39a5c', 2, 7, w - 4, 2); px(g, '#27314f', 8, 0, 15, 10); px(g, '#46557f', 9, 1, 13, 7); px(g, '#fff', 52, 8, 9, 5); px(g, '#f0b94a', 66, 4, 5, 6); px(g, '#3fae62', 72, 3, 6, 5); }, { up: 6 });
+[111, 113].forEach(x => { obj(x, 10, 1, 1, (g, w, h) => { shadow(g, w, h); px(g, '#8d2f3c', 3, 4, 10, 7); px(g, 'rgba(255,255,255,.18)', 3, 4, 10, 2); px(g, '#232c47', 4, 11, 2, 4); px(g, '#232c47', 10, 11, 2, 4); }, { solid: false, lift: 10 }); });
+const estante = (x, y) => obj(x, y, 1, 2, (g, w, h) => { shadow(g, w, h); px(g, '#7a4a22', 0, 0, w, h - 2); for (let r = 0; r < 3; r++) { px(g, '#4e2d12', 2, 3 + r * 12, w - 4, 9); ['#d9534f', '#f0b94a', '#3f6fb5', '#3c9a63'].forEach((c, i) => px(g, c, 3 + i * 3, 4 + r * 12, 2, 8)); } }, { up: 8 });
+estante(108, 6); estante(108, 9);
+// área das tarefas: balcão com notebook e sofá
+obj(120, 7, 3, 1, (g, w, h) => { shadow(g, w, h); px(g, '#fff', 0, 5, w, 8); px(g, '#cfd7e8', 0, 12, w, h - 14); px(g, '#27314f', 17, 0, 14, 9); px(g, '#8fb7ff', 18, 1, 12, 6); px(g, '#fbe38a', 4, 6, 7, 5); px(g, '#f5b8c8', 37, 6, 7, 5); }, { up: 6 });
+// mesa da sala antiga
 desk(7, 4, { top: '#b9793f', front: '#8f5828', leg: '#5f3817', item: '#f0b94a' });
 chair(6, 7, '#8d2f3c'); chair(8, 7, '#8d2f3c'); plant(3, 3); plant(11, 8, '#16213e');
 obj(3, 6, 1, 2, (g, w, h) => { shadow(g, w, h); px(g, '#7a4a22', 0, 0, w, h - 2); for (let r = 0; r < 3; r++) { px(g, '#4e2d12', 2, 3 + r * 12, w - 4, 9); ['#d9534f', '#f0b94a', '#3f6fb5', '#3c9a63'].forEach((c, i) => px(g, c, 3 + i * 3, 4 + r * 12, 2, 8)); } }, { up: 8 });
 // reunião
 obj(15, 5, 4, 2, (g, w, h) => { shadow(g, w, h); px(g, '#8f5828', 2, 6, w - 4, h - 9); px(g, '#c88a4c', 0, 4, w, h - 14); px(g, '#dba063', 3, 5, w - 6, 3); px(g, '#fff', 12, 12, 9, 6); px(g, '#fff', 40, 9, 9, 6); px(g, '#3f6fb5', 28, 12, 5, 5); });
 const fila = (x, n, a, c) => [a, c].flatMap(y => Array.from({ length: n }, (_, i) => [x + i, y]));
-const REUNIAO = { casa: fila(15, 4, 4, 7), visitas: fila(7, 5, 38, 41), mktext: fila(54, 3, 38, 41) }; REUNIAO.casa.forEach(p => chair(...p, '#3f6fb5')); plant(20, 3); plant(13, 9, '#37b6a2');
+const REUNIAO = { casa: fila(15, 4, 4, 7), visitas: fila(7, 5, 38, 41), mktext: fila(54, 3, 38, 41), vini: fila(109, 4, 20, 23), brain: fila(131, 4, 20, 23) }; REUNIAO.casa.forEach(p => chair(...p, '#3f6fb5')); plant(20, 3); plant(13, 9, '#37b6a2');
 // estúdio
 obj(27, 6, 1, 1, (g, w, h) => { shadow(g, w, h); px(g, '#12182c', 7, 12, 2, 12); px(g, '#12182c', 3, 20, 2, 6); px(g, '#12182c', 11, 20, 2, 6); px(g, '#2a3350', 3, 4, 11, 9); px(g, '#8fb7ff', 6, 6, 5, 5); px(g, '#e24a4a', 12, 2, 2, 2); }, { up: 12 });
 [24, 30].forEach(x => obj(x, 4, 1, 1, (g, w, h) => { shadow(g, w, h); px(g, '#12182c', 7, 12, 2, h - 14); px(g, '#12182c', 4, h - 4, 8, 2); px(g, '#fff4c9', 2, 2, 12, 11); px(g, '#12182c', 1, 1, 14, 1); px(g, '#12182c', 1, 13, 14, 1); }, { up: 18 }));
@@ -175,9 +190,9 @@ obj(35, 6, 2, 2, (g, w, h) => { shadow(g, w, h); px(g, '#8f5828', 13, 14, 6, 14)
 chair(34, 6, '#e2883b'); chair(37, 7, '#e2883b'); sofa(32, 9, 3, '#2f8f83', '#57b8ab'); plant(40, 3, '#8d2f3c');
 // mesas
 const seats = [
-  { id: 'gestor', n: 'Sala do facilitador Vini', x: 7, y: 4 }, { id: 'v1', n: 'Vendas 1', x: 22, y: 15 }, { id: 'v2', n: 'Vendas 2', x: 27, y: 15 }, { id: 'v3', n: 'Vendas 3', x: 32, y: 15 }, { id: 'v4', n: 'Vendas 4', x: 37, y: 15 }, { id: 'e1', n: 'Estoque', x: 11, y: 18 },
+  { id: 'gestor', n: 'Sala do facilitador Vini', x: 112, y: 6 }, { id: 'v1', n: 'Vendas 1', x: 22, y: 15 }, { id: 'v2', n: 'Vendas 2', x: 27, y: 15 }, { id: 'v3', n: 'Vendas 3', x: 32, y: 15 }, { id: 'v4', n: 'Vendas 4', x: 37, y: 15 }, { id: 'e1', n: 'Estoque', x: 11, y: 18 },
   { id: 'm1', n: 'Marketing 1', x: 52, y: 17 }, { id: 'm2', n: 'Marketing 2', x: 57, y: 17 }, { id: 'm3', n: 'Marketing 3', x: 62, y: 17 }, { id: 'm4', n: 'Marketing 4', x: 52, y: 22 }, { id: 'm5', n: 'Marketing 5', x: 57, y: 22 },
-  ...[92, 95, 98, 101].flatMap((x, i) => [{ id: 'o' + (i + 1), n: 'Organistas ' + (i + 1), x, y: 9, junta: true }, { id: 'o' + (i + 5), n: 'Organistas ' + (i + 5), x, y: 12, junta: true, cima: true }]), { id: 'f1', n: 'Financeiro 1', x: 64, y: 5 }, { id: 'f2', n: 'Financeiro 2', x: 69, y: 5 }, { id: 'f3', n: 'Financeiro 3', x: 73, y: 5 }, { id: 'd1', n: 'Fundadores 1', x: 52, y: 5 }, { id: 'd2', n: 'Fundadores 2', x: 57, y: 5 },
+  { id: 'o1', n: 'Organistas, ponta da mesa', x: 90, y: 10, junta: true, dir: 'right' }, ...[92, 95, 98, 101].flatMap((x, i) => [{ id: 'o' + (i + 2), n: 'Organistas ' + (i + 2), x, y: 9, junta: true }, { id: 'o' + (i + 6), n: 'Organistas ' + (i + 6), x, y: 12, junta: true, dir: 'up' }]), { id: 'f1', n: 'Financeiro 1', x: 64, y: 5 }, { id: 'f2', n: 'Financeiro 2', x: 69, y: 5 }, { id: 'f3', n: 'Financeiro 3', x: 73, y: 5 }, { id: 'd1', n: 'Fundadores 1', x: 52, y: 5 }, { id: 'd2', n: 'Fundadores 2', x: 57, y: 5 },
   { id: 't1', n: 'Teclasom 1', x: 112, y: 46 }, { id: 't2', n: 'Teclasom 2', x: 119, y: 46 }, { id: 'x1', n: 'Onyx 1', x: 88, y: 37 }, { id: 'x2', n: 'Onyx 2', x: 94, y: 37 },
   { id: 'k1', n: 'Marketing externo 1', x: 57, y: 50 }, { id: 'k2', n: 'Marketing externo 2', x: 62, y: 50 }, { id: 'k3', n: 'Marketing externo 3', x: 67, y: 50 }, { id: 'k4', n: 'Marketing externo 4', x: 72, y: 50 }];
 const ITEM = ['#f0b94a', '#57c97b', '#7a4ad0', '#e24a4a', '#37b6a2'], MAD = { top: '#c88a4c', front: '#9b6330', leg: '#5f3817' };
@@ -198,7 +213,7 @@ obj(91, 6, 4, 2, (g, w, h) => { shadow(g, w, h); for (let i = 0; i < 11; i++) { 
 // cofre do financeiro e sofá dos donos
 obj(75, 8, 1, 1, (g, w, h) => { shadow(g, w, h); px(g, '#56638a', 0, 0, 16, h - 2); px(g, '#7585a8', 2, 2, 12, h - 6); px(g, '#f0b94a', 6, 7, 4, 4); }, { up: 6 });
 sofa(70, 24, 3, '#37b6a2', '#6fd0c0'); sofa(99, 6, 3, '#f0b94a', '#ffd98a'); plant(89, 6, '#8d2f3c'); plant(104, 6, '#f0b94a'); plant(89, 15); plant(104, 15, '#16213e'); sofa(50, 9, 2, '#f0b94a', '#ffd98a'); plant(60, 3); plant(60, 8, '#16213e'); plant(62, 3, '#16213e'); plant(62, 8); plant(64, 24, '#f0b94a'); plant(50, 25); plant(75, 14); plant(49, 14, '#37b6a2'); plant(74, 25, '#8d2f3c');
-seats.forEach(s => objs.push({ x: s.x * T, y: s.y * T + (s.cima ? 5 : -4), base: s.y * T + (s.cima ? 15 : 2), c: (() => { const c = mk(16, 18), g = c.getContext('2d'); px(g, '#27314f', 2, 0, 12, 13); px(g, '#3f4d78', 3, 1, 10, 9); return c; })() }));
+seats.forEach(s => objs.push({ x: s.x * T, y: s.y * T + (s.dir === 'up' ? 5 : -4), base: s.y * T + (s.dir === 'up' ? 15 : 2), c: (() => { const c = mk(16, 18), g = c.getContext('2d'); px(g, '#27314f', 2, 0, 12, 13); px(g, '#3f4d78', 3, 1, 10, 9); return c; })() }));
 plant(18, 24, '#16213e'); plant(40, 14); plant(19, 14, '#37b6a2'); plant(3, 14);
 obj(15, 21, 1, 2, (g, w, h) => { shadow(g, w, h); px(g, '#f4f6fb', 0, 0, w, h - 3); px(g, '#b5c1da', 0, 15, w, 1); ['#d2f0c0', '#fbe38a', '#f5c0b8'].forEach((c, i) => px(g, c, 2 + (i % 2) * 6, 3 + i * 6, 5, 4)); px(g, '#7585a8', 13, 20, 1, 8); }, { up: 8, kind: 'geladeira' });
 // peças que se repetem nas áreas novas
@@ -241,6 +256,17 @@ obj(94, 43, 1, 1, (g, w, h) => { shadow(g, w, h); px(g, '#16161c', 0, 2, 16, h -
 const teclado = (x, y, c) => obj(x, y, 2, 1, (g, w, h) => { shadow(g, w, h); px(g, '#12182c', 4, 12, 3, 11); px(g, '#12182c', w - 7, 12, 3, 11); px(g, c, 0, 5, w, 9); px(g, '#fff', 2, 9, w - 4, 4); for (let i = 0; i < 7; i++) px(g, '#151b33', 4 + i * 4, 9, 2, 2); px(g, '#57c97b', 4, 6, 4, 2); }, { up: 8, kind: 'piano' });
 teclado(117, 43, '#2a2a33'); teclado(120, 43, '#8d2f3c'); teclado(109, 51, '#2a3560'); teclado(112, 51, '#2a2a33');
 { const v = objs.find(q => q.kind === 'cordas'), m = objs.find(q => q.kind === 'sopro'); objs.push({ ...v, x: 121 * T, y: 50 * T - 16, base: 51 * T, bx: 121, by: 50 }, { ...m, x: 119 * T, y: 50 * T - 10, base: 51 * T, bx: 119, by: 50 }); block(121, 50, 1, 1); block(119, 50, 1, 1); }
+// ambiente do facilitador: mobília
+sofa(120, 9, 3, '#f0b94a', '#ffd98a'); plant(116, 4, '#8d2f3c'); plant(117, 4); plant(125, 4, '#f0b94a'); plant(108, 4, '#16213e');
+balcao(128, 5); redonda(133, 5, '#b9793f'); redonda(129, 8, '#b9793f'); [[132, 6, '#8d2f3c'], [135, 6, '#8d2f3c'], [128, 9, '#33508f'], [131, 9, '#33508f']].forEach(p => puff(...p)); plant(136, 4); plant(127, 4, '#8d2f3c');
+sofa(139, 5, 3, '#8fb7ff', '#b9d2ff'); sofa(143, 5, 3, '#8fb7ff', '#b9d2ff'); redonda(141, 7, '#d8b27a'); [[139, 9, '#e8649a'], [144, 8, '#f0b94a'], [145, 9, '#37b6a2']].forEach(p => puff(...p)); plant(138, 4); plant(147, 4, '#37b6a2'); plant(142, 4, '#f0b94a'); estante(147, 8);
+mesaR(109, 21, 4, '#b9793f'); REUNIAO.vini.forEach(p => chair(...p, '#8d2f3c')); plant(108, 17); plant(113, 17, '#37b6a2'); plant(108, 26, '#f0b94a'); plant(113, 26);
+[118, 126].forEach(x => obj(x, 17, 1, 1, (g, w, h) => { shadow(g, w, h); px(g, '#12182c', 7, 12, 2, h - 14); px(g, '#12182c', 4, h - 4, 8, 2); px(g, '#fff4c9', 2, 2, 12, 11); px(g, '#12182c', 1, 1, 14, 1); px(g, '#12182c', 1, 13, 14, 1); }, { up: 18 }));
+obj(121, 19, 1, 1, (g, w, h) => { px(g, '#12182c', 7, 8, 2, h - 10); px(g, '#12182c', 4, h - 3, 8, 2); px(g, '#56638a', 5, 2, 6, 7); px(g, '#aeb9cf', 6, 3, 2, 3); }, { up: 8 });
+obj(123, 21, 1, 1, (g, w, h) => { shadow(g, w, h); px(g, '#12182c', 7, 12, 2, 12); px(g, '#12182c', 3, 20, 2, 6); px(g, '#12182c', 11, 20, 2, 6); px(g, '#2a3350', 3, 4, 11, 9); px(g, '#8fb7ff', 6, 6, 5, 5); px(g, '#e24a4a', 12, 2, 2, 2); }, { up: 12 });
+[23, 25].forEach(y => [119, 121, 123, 125].forEach(x => chair(x, y, '#f0b94a')));
+mesaR(131, 21, 4, '#f4f6fb'); REUNIAO.brain.forEach((p, i) => chair(...p, ['#e24a4a', '#33508f', '#37b6a2', '#e8649a'][i % 4])); [[128, 25, '#e24a4a'], [130, 26, '#33508f'], [135, 26, '#37b6a2'], [137, 25, '#e8649a']].forEach(p => puff(...p)); plant(128, 17, '#33508f'); plant(137, 17);
+sofa(142, 21, 4, '#f0b94a', '#ffd98a'); redonda(143, 23, '#d8b27a'); [[141, 24, '#e8649a'], [146, 24, '#37b6a2']].forEach(p => puff(...p)); plant(147, 17); plant(139, 26, '#f0b94a'); plant(147, 26);
 plant(107, 41, '#4d1122'); plant(124, 41, '#4d1122'); plant(107, 53, '#d9a441'); plant(124, 53, '#d9a441');
 
 // ---------- bonequinhos ----------
@@ -304,7 +330,7 @@ function acess(P, a, hair, dir) {
   if (cab === 'fone') { P('#27314f', 3, 0, 10, 1); P('#27314f', 1, 1, 2, 5); P('#27314f', 13, 1, 2, 5); P('#e24a4a', 0, 5, 3, 5); P('#e24a4a', 13, 5, 3, 5); }
 }
 function sprite(a = {}, dir = 'down', step = 0) {
-  const skin = okCol(a.skin, '#e8b48c'), hair = okCol(a.hair, '#3a2416'), shirt = okCol(a.shirt, '#3f6fb5'), st = a.style || 'curto';
+  const skin = okCol(a.skin, '#e8b48c'), hair = okCol(a.hair, '#3a2416'), shirt = okCol(a.shirt, '#3f6fb5'), calca = okCol(a.pants, '#26304d'), st = a.style || 'curto';
   if (a.ghost) {
     if (cache.has('fantasma')) return cache.get('fantasma');
     const c = mk(20, 30), g = c.getContext('2d'); px(g, 'rgba(16,24,48,.2)', 5, 28, 10, 2);
@@ -312,13 +338,13 @@ function sprite(a = {}, dir = 'down', step = 0) {
     px(g, '#16213e', 6, 10, 2, 3); px(g, '#16213e', 12, 10, 2, 3); px(g, '#f3a9c0', 5, 14, 2, 1); px(g, '#f3a9c0', 13, 14, 2, 1); px(g, '#16213e', 9, 15, 2, 2); cache.set('fantasma', c); return c;
   }
   const tipo = tem(TIPOS, a.tipo) === 'gente' ? '' : tem(TIPOS, a.tipo), ac = Object.fromEntries(Object.keys(ACESS).map(k => [k, tem(ACESS[k][1], a[k])])), F = PELO[tipo] || hair, mao = tipo ? F : skin;
-  const key = [skin, hair, shirt, st, a.glasses, dir, step, tipo, ...Object.values(ac)].join();
+  const key = [skin, hair, shirt, calca, st, a.glasses, dir, step, tipo, ...Object.values(ac)].join();
   if (cache.has(key)) return cache.get(key);
   const c = mk(20, 30), g = c.getContext('2d'), P = (col, x, y, w, h) => px(g, col, x + 2, y + 2, w, h);
   const dk = shade(skin, .82), sh = shade(shirt, .78), hi = shade(hair, 1.5), up = dir === 'up', side = dir === 'left' || dir === 'right';
   px(g, 'rgba(16,24,48,.28)', 4, 27, 12, 3);
   if (!up) costas(P, ac.costas, false);
-  P('#26304d', 4, 20, 3, 5 - (step === 1 ? 2 : 0)); P('#26304d', 9, 20, 3, 5 - (step === 2 ? 2 : 0));
+  P(calca, 4, 20, 3, 5 - (step === 1 ? 2 : 0)); P(calca, 9, 20, 3, 5 - (step === 2 ? 2 : 0));
   P('#11172a', 4, 24 - (step === 1 ? 2 : 0), 3, 2); P('#11172a', 9, 24 - (step === 2 ? 2 : 0), 3, 2);
   P(shirt, 3, 13, 10, 8); P(sh, 3, 19, 10, 2); P(shirt, 1, 14, 2, 5); P(shirt, 13, 14, 2, 5); P(mao, 1, 18, 2, 2); P(mao, 13, 18, 2, 2);
   if (tipo === 'robo' && !up) { P('#dfe6f3', 5, 15, 6, 3); P('#e24a4a', 6, 16, 1, 1); P('#f0b94a', 8, 16, 1, 1); P('#57c97b', 10, 16, 1, 1); }
@@ -349,6 +375,25 @@ function sprite(a = {}, dir = 'down', step = 0) {
   acess(P, ac, hair, dir); cache.set(key, c); return c;
 }
 
+// ---------- mascotes ----------
+const MASC = { cao: 'Cachorrinho', gato: 'Gatinho', passaro: 'Passarinho', coelho: 'Coelhinho', dragao: 'Dragãozinho', robo: 'Robozinho', tartaruga: 'Tartaruga', nota: 'Nota musical' };
+const pets = new Map();
+function mascote(k, esq, passo) {
+  if (!tem(MASC, k)) return null; const key = k + (esq ? 1 : 0) + passo; if (pets.has(key)) return pets.get(key);
+  const c = mk(16, 16), g = c.getContext('2d'); if (esq) { g.translate(16, 0); g.scale(-1, 1); } const R = (col, x, y, w, h) => px(g, col, x, y, w, h), O = '#1a1426', p = passo ? 1 : 0;
+  px(g, 'rgba(16,24,48,.24)', 3, 14, 10, 2);
+  if (k === 'cao' || k === 'gato' || k === 'coelho') {
+    const F = { cao: '#c98a4b', gato: '#8d97ad', coelho: '#f4f4f0' }[k], D = shade(F, .72);
+    R(F, 2, 8, 9, 5); R(D, 3, 13 - p, 2, 2); R(D, 8, 13 - (1 - p), 2, 2); R(F, 8, 4, 7, 6); R(O, 12, 6, 1, 2); R('#e0708f', 14, 8, 1, 1);
+    if (k === 'cao') { R(D, 7, 4, 2, 5); R(F, 0, 6 - p, 2, 3); R('#e24a4a', 8, 10, 4, 1); } if (k === 'gato') { R(F, 8, 2, 2, 2); R(F, 13, 2, 2, 2); R(F, 0, 4, 2, 6); R(D, 4, 8, 1, 3); R(D, 6, 8, 1, 3); } if (k === 'coelho') { R(F, 9, 0, 2, 4); R(F, 12, 0, 2, 4); R('#f3a9c0', 10, 1, 1, 3); R('#fff', 0, 9, 3, 3); }
+  } else if (k === 'passaro') { const y = p ? -1 : 0; R('#3f9be0', 4, 5 + y, 8, 6); R('#3f9be0', 8, 2 + y, 5, 5); R('#bfe4ff', 8, 8 + y, 4, 3); R('#f0b94a', 13, 4 + y, 3, 2); R(O, 11, 3 + y, 1, 2); R('#2a72ad', 3, p ? 2 : 6, 5, 3); R('#2a72ad', 1, 8 + y, 3, 2); if (!p) { R('#f0b94a', 6, 11, 1, 3); R('#f0b94a', 9, 11, 1, 3); } }
+  else if (k === 'dragao') { R('#4fae5a', 3, 7, 8, 6); R('#d6efb0', 6, 9, 5, 4); R('#4fae5a', 8, 3, 7, 6); R('#f0b94a', 8, 1, 1, 2); R('#f0b94a', 11, 1, 1, 2); R(O, 12, 5, 1, 2); R('#e2772b', 1, p ? 3 : 5, 5, 4); R('#4fae5a', 0, 11, 4, 2); R('#37803f', 4, 13 - p, 2, 2); R('#37803f', 8, 13 - (1 - p), 2, 2); }
+  else if (k === 'robo') { R('#aeb9cf', 3, 3, 10, 7); R('#16213e', 5, 5, 8, 3); R('#6ff2ff', 7, 6, 1, 1); R('#6ff2ff', 10, 6, 1, 1); R('#e24a4a', 7, 0, 2, 2); R('#7585a8', 7, 2, 2, 1); R('#7585a8', 4, 10, 8, 2); R('#27314f', 3, 12, 4, 3); R('#27314f', 9, 12, 4, 3); R('#aeb9cf', p ? 4 : 5, 13, 1, 1); R('#aeb9cf', p ? 10 : 11, 13, 1, 1); }
+  else if (k === 'tartaruga') { R('#7cc169', 11, 7, 4, 4); R(O, 13, 8, 1, 1); R('#3c7a3a', 2, 6, 9, 6); R('#3c7a3a', 4, 4, 5, 2); R('#66a652', 4, 7, 2, 2); R('#66a652', 7, 7, 2, 2); R('#7cc169', 3, 12 + p, 2, 2); R('#7cc169', 8, 13 - p, 2, 2); }
+  else { const y = p ? 0 : 1; R('#f0b94a', 3, 9 + y, 6, 4); R('#f0b94a', 8, 2 + y, 2, 9); R('#f0b94a', 8, 1 + y, 6, 3); R('#ffe3a1', 4, 9 + y, 2, 1); R(O, 5, 10 + y, 1, 1); R(O, 7, 10 + y, 1, 1); }
+  pets.set(key, c); return c;
+}
+
 // ---------- caminho ----------
 function path(sx, sy, tx, ty) {
   const free = (x, y) => x >= 0 && y >= 0 && x < W && y < H && !solid[y][x];
@@ -361,20 +406,20 @@ function path(sx, sy, tx, ty) {
   let k = ty * W + tx; if (!prev.has(k)) return [];
   const out = []; while (k !== -1) { out.unshift([k % W, Math.floor(k / W)]); k = prev.get(k); } return out.slice(1);
 }
-const zoneOf = (x, y) => x < 41 && y >= 3 && y < 10 ? (x < 12 ? 'gestor' : x > 12 && x < 21 ? 'reuniao' : x > 21 && x < 31 ? 'gravando' : x > 31 ? 'pausa' : '') : { 'v-reuniao': 'reuniao', 'k-reuniao': 'reuniao', 'v-cafe': 'pausa' }[lugar(x, y)] || '';
-const ROOMS = [['Sala do facilitador Vini', 7.5, 9.1], ['Reunião', 17, 9.1], ['Estúdio', 26.5, 9.1], ['Café', 36.5, 9.1], ['Estoque', 7, 20.6], ['Vendas', 29.5, 18.6], ['Palco', 30, 25.6], ['Fundadores', 54.5, 9.1], ['Financeiro', 69, 9.1], ['Marketing', 62, 21.5], ['Casa das Organistas', 97, 14.9],
+const zoneOf = (x, y) => x < 41 && y >= 3 && y < 10 ? (x < 12 ? '' : x > 12 && x < 21 ? 'reuniao' : x > 21 && x < 31 ? 'gravando' : x > 31 ? 'pausa' : '') : { 'g-reuniao': 'reuniao', 'g-brain': 'reuniao', 'g-cafe': 'pausa', 'g-descanso': 'pausa', 'v-reuniao': 'reuniao', 'k-reuniao': 'reuniao', 'v-cafe': 'pausa' }[lugar(x, y)] || '';
+const ROOMS = [['Recepção do Vini', 7.5, 9.1], ['Facilitador Vini', 112.5, 9.4], ['Tarefas do Vini', 121.5, 10.6], ['Café do Vini', 133.5, 10.4], ['Descanso', 142.5, 10.4], ['Reunião com o Vini', 111, 25.2], ['Treino de oratória', 122.5, 26.4], ['Brainstorm', 133, 25], ['Mural do Vini', 143.5, 19.4], ['Reunião', 17, 9.1], ['Estúdio', 26.5, 9.1], ['Café', 36.5, 9.1], ['Estoque', 7, 20.6], ['Vendas', 29.5, 18.6], ['Palco', 30, 25.6], ['Fundadores', 54.5, 9.1], ['Financeiro', 69, 9.1], ['Marketing', 62, 21.5], ['Casa das Organistas', 97, 14.9],
   ['Reunião dos visitantes', 9, 43.5], ['Café e pausa', 23.5, 39], ['Ideias', 36, 43.5], ['Visitantes', 27, 51.2], ['Reunião', 56, 43.5], ['Brainstorm', 66, 43.5], ['Métricas', 74, 43], ['Marketing externo', 64.5, 53], ['Onyx', 91, 43.6], ['Teclasom', 116, 49]];
 
 // cada lugar tem paredes: quem está do outro lado não ouve
 const dentro = (x, y, a, b2, c, d) => x >= a && y >= b2 && x < a + c && y < b2 + d;
-const area = (x, y) => dentro(x, y, 2, 33, 40, 22) ? 'visitas' : dentro(x, y, 50, 33, 28, 22) ? 'mktext' : dentro(x, y, 84, 33, 14, 13) ? 'onyx' : dentro(x, y, 106, 38, 20, 17) ? 'teclasom' : dentro(x, y, 88, 3, 18, 14) ? 'organistas' : '';
+const area = (x, y) => dentro(x, y, 2, 33, 40, 22) ? 'visitas' : dentro(x, y, 50, 33, 28, 22) ? 'mktext' : dentro(x, y, 84, 33, 14, 13) ? 'onyx' : dentro(x, y, 106, 38, 20, 17) ? 'teclasom' : dentro(x, y, 88, 3, 18, 14) ? 'organistas' : dentro(x, y, 107, 1, 42, 27) ? 'vini' : '';
 function lugar(x, y) {
-  const a = area(x, y); if (a === 'visitas') return y > 44 ? 'v-sala' : x < 17 ? 'v-reuniao' : x < 29 ? 'v-cafe' : 'v-ideias'; if (a === 'mktext') return y > 44 ? 'k-sala' : x < 61 ? 'k-reuniao' : x < 70 ? 'k-ideias' : 'k-metricas'; if (a) return a;
-  return y >= 28 || x > 76 ? 'caminho' : x < 42 ? (y >= 10 ? 'loja' : x < 12 ? 'gestor' : x > 12 && x < 21 ? 'reuniao' : x > 21 && x < 31 ? 'estudio' : 'cafe') : x < 49 ? 'jardim' : y < 10 ? (x < 61 ? 'fundadores' : 'financeiro') : 'marketing';
+  const a = area(x, y); if (a === 'visitas') return y > 44 ? 'v-sala' : x < 17 ? 'v-reuniao' : x < 29 ? 'v-cafe' : 'v-ideias'; if (a === 'mktext') return y > 44 ? 'k-sala' : x < 61 ? 'k-reuniao' : x < 70 ? 'k-ideias' : 'k-metricas'; if (a === 'vini') return y < 11 ? (x < 118 ? 'g-mesa' : x < 127 ? 'g-tarefas' : x < 138 ? 'g-cafe' : 'g-descanso') : y < 14 || x > 113 && x < 118 ? 'g-corredor' : x < 114 ? 'g-reuniao' : x < 128 ? 'g-treino' : x < 139 ? 'g-brain' : 'g-mural'; if (a) return a;
+  return y >= 28 || x > 76 ? 'caminho' : x < 42 ? (y >= 10 ? 'loja' : x < 12 ? 'livre' : x > 12 && x < 21 ? 'reuniao' : x > 21 && x < 31 ? 'estudio' : 'cafe') : x < 49 ? 'jardim' : y < 10 ? (x < 61 ? 'fundadores' : 'financeiro') : 'marketing';
 }
 // devolve o nome da sala de reunião em que a cadeira está, ou vazio
 const sentado = (x, y) => Object.keys(REUNIAO).find(k => REUNIAO[k].some(c => c[0] === x && c[1] === y)) || '';
-const SAIDA = { casa: [16, 9], visitas: [10, 43], mktext: [56, 43] };
+const SAIDA = { casa: [16, 9], visitas: [10, 43], mktext: [56, 43], vini: [115, 20], brain: [133, 18] };
 
 // ---------- som ----------
 let ac; const notes = [];
@@ -385,7 +430,7 @@ function party() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i 
 
 // ---------- cena ----------
 window.Mapa = {
-  seats, sprite, tipos: TIPOS, acess: ACESS, lugar, area, sentado, cadeiras: REUNIAO, saida: SAIDA, tone, W, H,
+  seats, sprite, tipos: TIPOS, acess: ACESS, mascotes: MASC, mascote, lugar, area, sentado, cadeiras: REUNIAO, saida: SAIDA, tone, W, H,
   livre: (x, y) => !!solid[y] && solid[y][x] === false, caminho: path,
   start(box, api) {
     const cv = box.querySelector('canvas'), g = cv.getContext('2d'), lay = box.querySelector('.etiquetas');
@@ -400,7 +445,7 @@ window.Mapa = {
     function actor(p) {
       let a = act.get(p.id); const seat = seats.find(s => s.id === p.desk) || { x: 37, y: 51 }, s = api.status(p.id);
       const tx = s && Number.isInteger(s.x) && s.x >= 0 && s.x < W ? s.x : seat.x, ty = s && Number.isInteger(s.y) && s.y >= 0 && s.y < H ? s.y : seat.y;
-      if (!a) { a = { x: tx, y: ty, dir: seat.cima && tx === seat.x && ty === seat.y ? 'up' : 'down', way: [], k: '' }; const e = document.createElement('button'); e.className = 'nome'; e.onclick = () => api.open(p.id); lay.append(e); a.e = e; a.k = tx + ',' + ty; act.set(p.id, a); }
+      if (!a) { a = { x: tx, y: ty, dir: seat.dir && tx === seat.x && ty === seat.y ? seat.dir : 'down', way: [], k: '' }; const e = document.createElement('button'); e.className = 'nome'; e.onclick = () => api.open(p.id); lay.append(e); a.e = e; a.k = tx + ',' + ty; act.set(p.id, a); }
       const k = tx + ',' + ty;
       if (p.id !== api.me() && a.k !== k) { a.k = k; a.way = path(Math.round(a.x), Math.round(a.y), tx, ty); a.vel = a.way.length > 22 ? .3 : .14; if (!a.way.length) { a.x = tx; a.y = ty; } }
       return a;
@@ -419,7 +464,7 @@ window.Mapa = {
     }
     const ro = new ResizeObserver(size); ro.observe(box); size();
 
-    function goTo(x, y) { const a = act.get(api.me()); if (a) { a.way = path(Math.round(a.x), Math.round(a.y), x, y); a.vel = a.way.length > 22 ? .3 : .12; const f = a.way[a.way.length - 1]; if (f && api.anda) api.anda(f[0], f[1]); } }
+    function goTo(x, y) { const a = act.get(api.me()); if (a) { if (api.saiu && (Math.round(a.x) !== x || Math.round(a.y) !== y)) api.saiu(Math.round(a.x), Math.round(a.y)); a.way = path(Math.round(a.x), Math.round(a.y), x, y); a.vel = a.way.length > 22 ? .3 : .12; const f = a.way[a.way.length - 1]; if (f && api.anda) api.anda(f[0], f[1]); } }
     function arrive(a) {
       const x = Math.round(a.x), y = Math.round(a.y), me = api.people().find(p => p.id === api.me()); if (!me) return;
       const seat = seats.find(s => s.id === me.desk), zn = seat && seat.x === x && seat.y === y ? 'mesa' : zoneOf(x, y); api.moved(x, y, zn !== zone ? zn : ''); zone = zn;
@@ -437,7 +482,7 @@ window.Mapa = {
         if (a.way.length) {
           const [tx, ty] = a.way[0], dx = tx - a.x, dy = ty - a.y, v = (a.vel || .12) * dt; a.mv = true;
           a.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
-          if (Math.hypot(dx, dy) <= v) { a.x = tx; a.y = ty; a.way.shift(); if (!a.way.length) { if (p.id === api.me()) { if (!keys.size) arrive(a); a.late = keys.size > 0; } const mz = seats.find(s => s.x === tx && s.y === ty); if (mz) a.dir = mz.cima ? 'up' : 'down'; const sl = sentado(tx, ty); if (sl) a.dir = ty === REUNIAO[sl][0][1] ? 'down' : 'up'; } }
+          if (Math.hypot(dx, dy) <= v) { a.x = tx; a.y = ty; a.way.shift(); if (!a.way.length) { if (p.id === api.me()) { if (!keys.size) arrive(a); a.late = keys.size > 0; } const mz = seats.find(s => s.x === tx && s.y === ty); if (mz) a.dir = mz.dir || 'down'; const sl = sentado(tx, ty); if (sl) a.dir = ty === REUNIAO[sl][0][1] ? 'down' : 'up'; } }
           else { a.x += Math.sign(dx) * Math.min(v, Math.abs(dx)); a.y += Math.sign(dy) * Math.min(v, Math.abs(dy)); }
         } else if (a.late && !keys.size) { a.late = false; arrive(a); }
       });
@@ -458,10 +503,14 @@ window.Mapa = {
         g.beginPath(); g.arc(a.x * T + 8, a.y * T + 10, r, 0, 7); g.fillStyle = q.cor; g.globalAlpha = q.fala ? .34 : .2; g.fill(); g.globalAlpha = q.fala ? 1 : .75; g.lineWidth = q.fala ? 2 : 1; g.strokeStyle = q.cor; if (q.pede) g.setLineDash([4, 3]); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
       });
       const list = objs.filter(naTela).map(o => ({ base: o.base, o }));
-      ppl.forEach(p => { const a = act.get(p.id); if (cabe(a.x, a.y)) list.push({ base: a.y * T + 14, p, a }); });
+      ppl.forEach(p => { const a = act.get(p.id); if (!cabe(a.x, a.y)) return; list.push({ base: a.y * T + 14, p, a });
+        // o mascote vem atrás da pessoa e para do lado dela
+        const av = p.avatar || {}; if (!av.masc || p.futuro) return; const [ox2, oy2] = a.mv ? { left: [.9, .1], right: [-.9, .1], up: [0, .9], down: [0, -.8] }[a.dir] : [.95, .3], q = a.pet = a.pet || { x: a.x + ox2, y: a.y + oy2 }, dx = a.x + ox2 - q.x, dy = a.y + oy2 - q.y, d = Math.hypot(dx, dy), v = d > 5 ? 1 : 1 - Math.pow(.88, dt);
+        q.x += dx * v; q.y += dy * v; if (Math.abs(dx) > .15) q.esq = dx < 0; q.anda = d > .12; list.push({ base: q.y * T + 13, pet: av.masc, q }); });
       list.sort((m, n) => m.base - n.base);
       list.forEach(i => {
         if (i.o) return g.drawImage(i.o.c, i.o.x, i.o.y);
+        if (i.pet) { const m = mascote(i.pet, i.q.esq, !still && Math.floor(tick / (i.q.anda ? 7 : 34)) % 2); if (m) g.drawImage(m, Math.round(i.q.x * T), Math.round(i.q.y * T)); return; }
         const st = api.status(i.p.id) || {}; g.globalAlpha = i.p.futuro ? .85 : !st.vivo && (st.st === 'fora' || st.ausente) ? .6 : 1;
         const step = i.a.mv && !still ? 1 + Math.floor(tick / 8) % 2 : 0, bob = !i.a.mv && !still && Math.floor(tick / 40 + i.p.id.length) % 2 ? 1 : 0;
         g.drawImage(sprite(i.p.avatar, i.a.dir, step), Math.round(i.a.x * T) - 2, Math.round(i.a.y * T) - 14 + bob); g.globalAlpha = 1;
@@ -485,7 +534,7 @@ window.Mapa = {
     };
     const K = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'up', w: 'up', ArrowDown: 'down', s: 'down' };
     const typing = e => /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || document.querySelector('dialog[open],#lousa') || e.metaKey || e.ctrlKey;
-    const kd = e => { const k = K[e.key]; if (k && !typing(e)) { e.preventDefault(); keys.add(k); } }, ku = e => keys.delete(K[e.key]), bl = () => keys.clear();
+    const kd = e => { const k = K[e.key]; if (k && !typing(e)) { e.preventDefault(); const a = act.get(api.me()); if (api.saiu && a) api.saiu(Math.round(a.x), Math.round(a.y), true); keys.add(k); } }, ku = e => keys.delete(K[e.key]), bl = () => keys.clear();
     addEventListener('keydown', kd); addEventListener('keyup', ku); addEventListener('blur', bl);
     frame();
     return { goTo, party, pos(id) { const a = act.get(id); return a && { x: Math.round(a.x), y: Math.round(a.y), indo: a.way.length > 0 }; }, setor(x, y) { goTo(x, y); }, go(id) { const a = act.get(id); if (a) goTo(Math.round(a.x) + 1, Math.round(a.y)); }, stop() { on = false; cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('blur', bl); } };

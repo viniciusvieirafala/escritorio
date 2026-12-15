@@ -2,13 +2,13 @@
 // Quem lê e quem escreve em cada área é decidido no banco; aqui é só a tela.
 window.fazEspaco = ({ itens, grava, toast, eu, visita, podeTudo, pronto = () => true }) => {
   const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const NOME = { visitas: 'Área dos visitantes', mktext: 'Marketing externo', teclasom: 'Teclasom', onyx: 'Onyx' };
-  const ABAS = { visitas: ['mural', 'ideias'], mktext: ['metricas', 'criativos', 'ideias', 'mural'], teclasom: ['mural', 'ideias'], onyx: ['mural', 'ideias'] }, ABA = { mural: 'Mural', ideias: 'Ideias', criativos: 'Pedidos de criativos', metricas: 'Métricas' };
+  const NOME = { visitas: 'Área dos visitantes', mktext: 'Marketing externo', teclasom: 'Teclasom', onyx: 'Onyx', vini: 'Mural do Vini' };
+  const ABAS = { visitas: ['mural', 'ideias'], mktext: ['metricas', 'criativos', 'ideias', 'mural'], teclasom: ['mural', 'ideias'], onyx: ['mural', 'ideias'], vini: ['mural', 'ideias'] }, ABA = { mural: 'Mural', ideias: 'Ideias', criativos: 'Pedidos de criativos', metricas: 'Métricas' };
   const QUADRO = [['ideia', 'Ideias'], ['testar', 'Vale testar'], ['fazer', 'Vamos fazer']], ETAPA = [['pedido', 'Pedido'], ['fazendo', 'Fazendo'], ['aprovar', 'Para aprovar'], ['pronto', 'Pronto']], TIPO = ['Vídeo', 'Imagem', 'Carrossel', 'Stories', 'Anúncio', 'Outro'];
   const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7), ymd = d => d.toLocaleDateString('sv-SE'), hoje = () => ymd(new Date()), mais = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return ymd(d); }, dm = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) : '';
   const reais = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }), inteiro = v => Math.round(v).toLocaleString('pt-BR'), num = v => Number.isFinite(+v) ? +v : 0;
   const lista = (a, t) => itens().filter(x => x.id.startsWith(a + '.' + t + '.')).sort((x, y) => (y.at || 0) - (x.at || 0)), chave = id => 'esp/' + id;
-  const meu = x => x.por === eu().uid, posso = x => !visita || meu(x), link = u => { try { const x = new URL(u); return ['http:', 'https:'].includes(x.protocol) ? x.href : ''; } catch (e) { return ''; } };
+  const meu = x => x.por === eu().uid, posso = x => meu(x) || !visita && (area !== 'vini' || !!podeTudo && podeTudo()), link = u => { try { const x = new URL(u); return ['http:', 'https:'].includes(x.protocol) ? x.href : ''; } catch (e) { return ''; } };
   const autor = x => h(x.nome || 'Alguém') + (x.at ? ', ' + dm(ymd(new Date(x.at))) : '');
   const op = (l, s) => l.map(([k, n]) => `<option value="${h(k)}" ${k === s ? 'selected' : ''}>${h(n)}</option>`).join('');
   const carimbo = () => ({ por: eu().uid, nome: eu().nome, at: Date.now() });
