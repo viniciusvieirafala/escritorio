@@ -1,6 +1,6 @@
 // Chat da equipe: todos, o departamento de cada um e conversa particular entre duas pessoas.
 // Quem lê cada conversa é decidido no banco; aqui é só a tela. O app.js entrega as funções que ela usa.
-window.fazChat = ({ $, h, S, P, DEP, eu, meuUid, meuDep, chefe, gestor, temLogin, pessoas, cara, cab, toast, nav, ir, hoje, ymd, quando, horaDe, vista, vendoComo, noAlmoco }) => {
+window.fazChat = ({ $, h, S, P, DEP, eu, meuUid, meuDep, chefe, gestor, temLogin, pessoas, cara, cab, toast, nav, ir, hoje, ymd, quando, horaDe, vista, vendoComo, noAlmoco, som }) => {
   const T = window.chatWeb, msgs = new Map(), rasc = {}; let lidos = {}, sala = '', vivo = false, pronto = false, mandando = false;
   const u = () => meuUid(), dm = x => 'dm:' + [u(), x].sort().join(':'), outro = s => s.split(':').slice(1).find(x => x !== u());
   const quem = x => S.people.find(p => p.uid && p.uid === x) || { id: '', name: 'Alguém que saiu', avatar: {} };
@@ -17,7 +17,7 @@ window.fazChat = ({ $, h, S, P, DEP, eu, meuUid, meuDep, chefe, gestor, temLogin
   function poe(m) { msgs.set(m.id, m); }
   async function carrega() { try { const [l, li] = await Promise.all([T.le(), T.lidos()]); const antes = pronto ? new Set(msgs.keys()) : null; const menor = l.length ? l[l.length - 1].ordem : 0; [...msgs.values()].forEach(m => { if (m.ordem >= menor && !l.some(x => x.id === m.id)) msgs.delete(m.id); }); l.forEach(poe); li.forEach(x => { lidos[x.sala] = Math.max(lidos[x.sala] || 0, x.ate); }); pronto = true; if (antes) { const n = l.filter(m => !antes.has(m.id)); if (n.length) avisa(n[0]); } muda(); } catch (e) { } }
   const olhando = s => vista() === 'chat' && sala === s && !document.hidden;
-  function avisa(m) { if (m.de !== u() && !olhando(m.sala) && !fechado()) toast(quem(m.de).name + (m.sala.startsWith('dm:') ? '' : ' em ' + nome(m.sala)) + ': ' + (m.t.length > 70 ? m.t.slice(0, 70) + '...' : m.t)); }
+  function avisa(m) { if (m.de === u() || fechado()) return; som(olhando(m.sala) ? 'leve' : m.sala.startsWith('dm:') ? 'direto' : 'grupo'); if (!olhando(m.sala)) toast(quem(m.de).name + (m.sala.startsWith('dm:') ? '' : ' em ' + nome(m.sala)) + ': ' + (m.t.length > 70 ? m.t.slice(0, 70) + '...' : m.t)); }
   function muda() { if (document.activeElement !== $('#comoquem')) nav(); if (vista() === 'chat') pinta(); }
   function marca() { if (!olhando(sala) || fechado()) return; const l = da(sala), n = l.length ? l[l.length - 1].ordem : 0; if (n > (lidos[sala] || 0)) { lidos[sala] = n; T.marca(sala, n).catch(() => { }); nav(); } }
   function liga() { if (!T) return; T.ouve(m => { if (m.tira) { msgs.delete(m.tira); return muda(); } const novo = !msgs.has(m.id); poe(m); if (novo) avisa(m); muda(); }, s => { vivo = s; if (s) carrega(); }); carrega(); setInterval(() => { if (!vivo && !document.hidden) carrega(); }, 10000); document.addEventListener('visibilitychange', () => { if (!document.hidden) { carrega(); marca(); } }); }

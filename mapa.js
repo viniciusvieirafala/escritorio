@@ -493,6 +493,9 @@ const SAIDA = { casa: [16, 9], visitas: [10, 43], mktext: [56, 43], vini: [115, 
 
 // ---------- som ----------
 let ac; const notes = [];
+// o navegador só deixa tocar depois do primeiro toque na página
+function acorda(cria) { try { if (!ac && cria) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac && ac.state !== 'running') ac.resume().catch(() => { }); } catch (e) { } return !!ac && ac.state === 'running'; }
+['pointerdown', 'keydown'].forEach(k => addEventListener(k, () => acorda(true), true));
 function tone(f, t = 0, d = .5, type = 'triangle') { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(), n = ac.currentTime + t; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(.0001, n); g.gain.exponentialRampToValueAtTime(.16, n + .02); g.gain.exponentialRampToValueAtTime(.0001, n + d); o.connect(g).connect(ac.destination); o.start(n); o.stop(n + d + .05); } catch (e) { } }
 const TUNE = { piano: [262, 330, 392, 523], bateria: [90, 140, 90, 180], cordas: [196, 294, 392, 494], sopro: [349, 440, 523, 698], orgao: [262, 349, 440, 523] };
 function play(o) { (TUNE[o.kind] || TUNE.piano).forEach((f, i) => tone(f, i * .14, .55, o.kind === 'sopro' ? 'square' : o.kind === 'cordas' ? 'sawtooth' : 'triangle')); for (let i = 0; i < 6; i++) notes.push({ x: o.x + o.c.width / 2 + (rnd(i, o.x) - .5) * 30, y: o.y, t: -i * 8, s: i }); }
@@ -500,7 +503,7 @@ function party() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i 
 
 // ---------- cena ----------
 window.Mapa = {
-  seats, sprite, tipos: TIPOS, acess: ACESS, mascotes: MASC, mascote, lugar, area, sentado, cadeiras: REUNIAO, saida: SAIDA, tone, W, H,
+  seats, sprite, tipos: TIPOS, acess: ACESS, mascotes: MASC, mascote, lugar, area, sentado, cadeiras: REUNIAO, saida: SAIDA, tone, acorda, W, H,
   livre: (x, y) => !!solid[y] && solid[y][x] === false, caminho: path, naPraca, energias: PONTO_E, van: VAN,
   start(box, api) {
     const cv = box.querySelector('canvas'), g = cv.getContext('2d'), lay = box.querySelector('.etiquetas');
@@ -542,11 +545,26 @@ window.Mapa = {
       turbo = { m: FORCA[k][0], ate: Date.now() + FORCA[k][1] * 1000 }; [523, 659, 880].forEach((f, i) => tone(f, i * .08, .25)); if (api.energia) api.energia(k, FORCA[k][1]);
     }
     const fora = a => !(api.almoco && api.almoco()) && !naPraca(Math.round(a.x), Math.round(a.y));
-    function goTo(x, y) { bebe = null; const a = act.get(api.me()); if (a && naPraca(x, y) && fora(a)) { if (api.pedeAlmoco) api.pedeAlmoco(); return; } if (a) { if (api.saiu && (Math.round(a.x) !== x || Math.round(a.y) !== y)) api.saiu(Math.round(a.x), Math.round(a.y)); a.way = path(Math.round(a.x), Math.round(a.y), x, y, fora(a)); a.vel = a.way.length > 22 ? .3 : .12; const f = a.way[a.way.length - 1]; if (f && api.anda) api.anda(f[0], f[1]); } }
+    function goTo(x, y) { bebe = null; solta(); const a = act.get(api.me()); if (a && naPraca(x, y) && fora(a)) { if (api.pedeAlmoco) api.pedeAlmoco(); return; } if (a) { if (api.saiu && (Math.round(a.x) !== x || Math.round(a.y) !== y)) api.saiu(Math.round(a.x), Math.round(a.y)); a.way = path(Math.round(a.x), Math.round(a.y), x, y, fora(a)); a.vel = a.way.length > 22 ? .3 : .12; const f = a.way[a.way.length - 1]; if (f && api.anda) api.anda(f[0], f[1]); } }
     function arrive(a) {
       const x = Math.round(a.x), y = Math.round(a.y), me = api.people().find(p => p.id === api.me()); if (!me) return;
       const seat = seats.find(s => s.id === me.desk), zn = seat && seat.x === x && seat.y === y ? 'mesa' : zoneOf(x, y); api.moved(x, y, zn !== zone ? zn : ''); zone = zn;
     }
+    // arrastar com o mouse ou o dedo mostra o resto do mapa; andar traz a tela de volta
+    let pan = null, seg = null, arrastou = 0;
+    const volta = document.createElement('button'); volta.type = 'button'; volta.className = 'b g volta-cam'; volta.textContent = 'Voltar para mim'; volta.hidden = true; volta.onclick = () => solta(); box.append(volta);
+    function solta() { pan = null; volta.hidden = true; }
+    const faixa = (v, ini, tam, tela, sobra) => tam + sobra <= tela ? ini + (tam - tela) / 2 : Math.max(ini, Math.min(ini + tam + sobra - tela, v));
+    // a sobra embaixo deixa ver o que fica atrás do painel
+    function leva(x, y) { const pb = box.querySelector('.painel'), so = pb ? pb.offsetHeight + 80 : 80; pan = { x: faixa(x, R.x * T * z, R.w * T * z, vw, 0), y: faixa(y, R.y * T * z, R.h * T * z, vh, so) }; volta.hidden = false; }
+    const pd = e => { if (e.button || !(e.target === cv || lay.contains(e.target))) return; if (seg) { if (e.pointerId !== seg.id) seg.mais = true; return; } seg = { id: e.pointerId, x: e.clientX, y: e.clientY, cx, cy, foi: false }; };
+    const pm = e => { if (!seg || e.pointerId !== seg.id) return; const dx = e.clientX - seg.x, dy = e.clientY - seg.y; if (!seg.foi && Math.hypot(dx, dy) < (e.pointerType === 'mouse' ? 5 : 10)) return; seg.foi = true; box.classList.add('arrasta'); leva(seg.cx - dx, seg.cy - dy); };
+    const pu = e => { if (!seg || e.pointerId !== seg.id) return; if (seg.foi) arrastou = Date.now(); seg = null; box.classList.remove('arrasta'); };
+    // soltar depois de arrastar não conta como clique
+    const naoClica = e => { if (Date.now() - arrastou < 250 && (e.target === cv || lay.contains(e.target))) { arrastou = 0; e.stopPropagation(); e.preventDefault(); } };
+    const roda = e => { if (e.ctrlKey || !(e.target === cv || lay.contains(e.target))) return; e.preventDefault(); const k = e.deltaMode ? 24 : 1; leva(cx + (e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX) * k, cy + (e.shiftKey && !e.deltaX ? 0 : e.deltaY) * k); };
+    box.addEventListener('pointerdown', pd); addEventListener('pointermove', pm); addEventListener('pointerup', pu); addEventListener('pointercancel', pu); box.addEventListener('click', naoClica, true); box.addEventListener('wheel', roda, { passive: false });
+
     let last = 0;
     function frame(now = 0) {
       if (!on) return; const dt = Math.min(6, Math.max(.2, (now - last) / 16.7)); last = now; raf = requestAnimationFrame(frame); if (!vw) return; tick++;
@@ -571,7 +589,7 @@ window.Mapa = {
       // câmera
       const x0 = R.x * T * z, y0 = R.y * T * z, mw = R.w * T * z, mh = R.h * T * z, fx = me ? me.x * T * z + 8 * z : mw / 2, fy = me ? me.y * T * z : mh / 2;
       const gx = x0 + (mw <= vw ? (mw - vw) / 2 : Math.max(0, Math.min(mw - vw, fx - x0 - vw / 2))), gy = y0 + (mh <= vh ? (mh - vh) / 2 : Math.max(0, Math.min(mh - vh, fy - y0 - vh / 2)));
-      const e = tick < 3 || still ? 1 : .12; cx += (gx - cx) * e; cy += (gy - cy) * e;
+      const e = tick < 3 || still ? 1 : .12; if (pan) { cx = pan.x; cy = pan.y; } else { cx += (gx - cx) * e; cy += (gy - cy) * e; }
       const ox = Math.round(cx * dpr) / dpr, oy = Math.round(cy * dpr) / dpr;
       g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = api.so ? '#1c294c' : '#8fd07a'; g.fillRect(0, 0, cv.width, cv.height);
       g.setTransform(z * dpr, 0, 0, z * dpr, -ox * dpr, -oy * dpr); g.imageSmoothingEnabled = false; const sx = Math.max(R.x * T, Math.floor(ox / z) - 1), sy = Math.max(R.y * T, Math.floor(oy / z) - 1), sw = Math.min((R.x + R.w) * T - sx, Math.ceil(vw / z) + 3), sh = Math.min((R.y + R.h) * T - sy, Math.ceil(vh / z) + 3); if (sw > 0 && sh > 0) g.drawImage(bg, sx, sy, sw, sh, sx, sy, sw, sh);
@@ -614,10 +632,10 @@ window.Mapa = {
     };
     const K = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'up', w: 'up', ArrowDown: 'down', s: 'down' };
     const typing = e => /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || document.querySelector('dialog[open],#lousa') || e.metaKey || e.ctrlKey;
-    const kd = e => { const k = K[e.key]; if (k && !typing(e)) { e.preventDefault(); const a = act.get(api.me()); if (api.saiu && a) api.saiu(Math.round(a.x), Math.round(a.y), true); keys.add(k); } }, ku = e => keys.delete(K[e.key]), bl = () => keys.clear();
+    const kd = e => { const k = K[e.key]; if (k && !typing(e)) { e.preventDefault(); const a = act.get(api.me()); if (api.saiu && a) api.saiu(Math.round(a.x), Math.round(a.y), true); solta(); keys.add(k); } }, ku = e => keys.delete(K[e.key]), bl = () => keys.clear();
     addEventListener('keydown', kd); addEventListener('keyup', ku); addEventListener('blur', bl);
     frame();
-    return { goTo, party, pos(id) { const a = act.get(id); return a && { x: Math.round(a.x), y: Math.round(a.y), indo: a.way.length > 0 }; }, setor(x, y) { goTo(x, y); }, go(id) { const a = act.get(id); if (a) goTo(Math.round(a.x) + 1, Math.round(a.y)); }, stop() { on = false; cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('blur', bl); } };
+    return { goTo, party, pos(id) { const a = act.get(id); return a && { x: Math.round(a.x), y: Math.round(a.y), indo: a.way.length > 0 }; }, setor(x, y) { goTo(x, y); }, go(id) { const a = act.get(id); if (a) goTo(Math.round(a.x) + 1, Math.round(a.y)); }, stop() { on = false; cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('pointermove', pm); removeEventListener('pointerup', pu); removeEventListener('pointercancel', pu); removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('blur', bl); } };
   }
 };
 })();

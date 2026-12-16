@@ -292,7 +292,7 @@ window.Vivo = (() => {
     addEventListener('pagehide', () => { pares.forEach(p => p.pc.close()); });
   }
   return {
-    liga, anda, pede, aura, abreLousa, emUso: () => pares.size > 0 || Lousa.aberta() || !!(micT || camT || telaT || pedido || entra.size), sentar, passe, boneco, euSou: () => g(eu), salaCom, ativo: () => !!T && ligado, mudouStatus: () => { estado(); },
+    liga, pinta, anda, pede, aura, abreLousa, emUso: () => pares.size > 0 || Lousa.aberta() || !!(micT || camT || telaT || pedido || entra.size), sentar, passe, boneco, euSou: () => g(eu), salaCom, ativo: () => !!T && ligado, mudouStatus: () => { estado(); },
     online: id => { const u = uidDe(id); return !!u && u !== eu && on(u); }, ligadoCom: id => { const p = pares.get(uidDe(id)); return !!p; },
     onde: id => { const u = id === op.eu ? eu : uidDe(id); if (!u) return null; if (u === eu) return meu.x === null ? null : { x: meu.x, y: meu.y, voz: (micT ? '🎙' : '') + (meu.nrg ? '⚡' : '') + (PRATOS[meu.prato] || '') }; const v = vivos.get(u); return v ? { x: v.x, y: v.y, voz: (v.mic ? '🎙' : '') + (v.nrg ? '⚡' : '') + (PRATOS[v.prato] || '') } : null; },
     pratos: PRATOS, energia: k => { meu.nrg = !!k; estado(); }, prato: k => { meu.prato = PRATOS[k] ? k : ''; estado(); }, jogo: (u, d) => T.avisa(u, 'jogo', { s: S, ps: (vivos.get(u) || {}).s || null, ...d }), naPraca: () => [...vivos].filter(([u, v]) => gente.has(u) && !visita(u) && Mapa.naPraca(v.x, v.y)).map(([u]) => ({ uid: u, nome: nome(u), id: g(u).id })), nome,
