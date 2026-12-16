@@ -21,7 +21,7 @@ const DEP = {
   // de fora da loja: só veem o próprio espaço; o banco segue a mesma lista
   mktext: { n: 'Marketing externo', d: 'Empresa parceira que cuida dos anúncios.', ext: true, x: 64, y: 52 },
   teclasom: { n: 'Teclasom', d: 'Loja do grupo: órgãos, teclados e instrumentos de orquestra.', ext: true, x: 116, y: 49 },
-  onyx: { n: 'Onyx', d: 'Loja parceira de instrumentos populares.', ext: true, x: 91, y: 39 }
+  onyx: { n: 'Onix', d: 'Loja parceira de instrumentos populares.', ext: true, x: 91, y: 39 }
 };
 const ST = { livre: ['Disponível', '#2f9e57'], focado: ['Focado', '#3f6fb5'], atendendo: ['Atendendo', '#1c8f92'], gravando: ['Gravando', '#e24a4a'], reuniao: ['Em reunião', '#8a5ad6'], pausa: ['Pausa', '#e2883b'], fora: ['Fora', '#9aa4bd'] };
 const COL = [['fazer', 'A fazer'], ['fazendo', 'Fazendo'], ['conferir', 'Conferir'], ['feito', 'Feito']];

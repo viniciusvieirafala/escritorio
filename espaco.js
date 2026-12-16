@@ -2,7 +2,7 @@
 // Quem lê e quem escreve em cada área é decidido no banco; aqui é só a tela.
 window.fazEspaco = ({ itens, grava, toast, eu, visita, podeTudo, equipe = () => [], pronto = () => true }) => {
   const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const NOME = { visitas: 'Área dos visitantes', mktext: 'Marketing externo', teclasom: 'Teclasom', onyx: 'Onyx', marketing: 'Marketing', organistas: 'Casa das Organistas', vini: 'Mural do Vini' };
+  const NOME = { visitas: 'Área dos visitantes', mktext: 'Marketing externo', teclasom: 'Teclasom', onyx: 'Onix', marketing: 'Marketing', organistas: 'Casa das Organistas', vini: 'Mural do Vini' };
   const ABAS = { visitas: ['mural', 'ideias'], mktext: ['metricas', 'criativos', 'ideias', 'mural', 'resp'], teclasom: ['mural', 'resp', 'ideias'], onyx: ['mural', 'resp', 'ideias'], marketing: ['mural', 'resp', 'ideias'], organistas: ['mural', 'resp', 'ideias'], vini: ['mural', 'ideias'] }, ABA = { mural: 'Mural', resp: 'Quem faz o quê', ideias: 'Ideias', criativos: 'Pedidos de criativos', metricas: 'Métricas' };
   const QUADRO = [['ideia', 'Ideias'], ['testar', 'Vale testar'], ['fazer', 'Vamos fazer']], ETAPA = [['pedido', 'Pedido'], ['fazendo', 'Fazendo'], ['aprovar', 'Para aprovar'], ['pronto', 'Pronto']], TIPO = ['Vídeo', 'Imagem', 'Carrossel', 'Stories', 'Anúncio', 'Outro'];
   const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7), ymd = d => d.toLocaleDateString('sv-SE'), hoje = () => ymd(new Date()), mais = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return ymd(d); }, dm = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) : '';

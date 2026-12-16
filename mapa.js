@@ -114,7 +114,7 @@ predio(76, 0, 12, 28, '#dfe8f7', '#3f6fb5'); cap(79, 3, 1, 24); deita(80, 87, 10
 carpet(89, 19, 5, 8, '#c22f34', '#b7292f', '#f0b94a'); tiles(95, 19, 5, 8, '#fbe9e2', '#ecc9bd'); carpet(101, 19, 4, 8, '#e3b04a', '#dca640');
 predio(88, 16, 18, 12, '#e0403f', '#8f1620'); cap(94, 16, 1, 12); cap(100, 16, 1, 12); [[88, 16, 18, 1], [88, 16, 1, 12], [105, 16, 1, 12], [88, 27, 18, 1], [94, 16, 1, 12], [100, 16, 1, 12]].forEach(([x, y, w, h]) => { px(b, '#a81c26', x * T, y * T, w * T, h * T); px(b, '#d8484c', x * T, y * T, w * T, 2); });
 porta(96, 16, 2, 3, '#f3cdbf'); porta(96, 27, 2, 1, '#fbe9e2'); porta(94, 22, 1, 2, '#c22f34', 1); porta(100, 22, 1, 2, '#e3b04a', 1);
-// Onyx: atrás da loja
+// Onix: atrás da loja
 wood(80, 48, 24, 3, '#f2d27a', '#d9b44f', '#f8e09a'); carpet(80, 54, 8, 6, '#2a2a33', '#25252d', '#f4b400'); tiles(89, 54, 7, 6, '#f3ece1', '#dfd4c4'); carpet(97, 54, 7, 6, '#e07a4f', '#d67147');
 predio(79, 45, 26, 16, '#f4b400', '#8a6200'); deita(80, 104, 51, [86, 94, 102], '#f7c93a', '#8a6200', '#f2d27a'); cap(88, 51, 1, 9); cap(96, 51, 1, 9); porta(90, 45, 2, 3, '#f2d27a');
 // Teclasom: ao lado da loja
@@ -217,7 +217,7 @@ const seats = [
   { id: 'gestor', n: 'Sala do facilitador Vini', x: 112, y: 6 }, { id: 'recep', n: 'Recepção do Vini', x: 7, y: 4, junta: true, fixa: true }, { id: 'v1', n: 'Casa da Orquestra 1', x: 22, y: 15 }, { id: 'v2', n: 'Casa da Orquestra 2', x: 27, y: 15 }, { id: 'v3', n: 'Casa da Orquestra 3', x: 32, y: 15 }, { id: 'v4', n: 'Casa da Orquestra 4', x: 37, y: 15 }, { id: 'e1', n: 'Estoque', x: 11, y: 18 },
   { id: 'm1', n: 'Marketing 1', x: 52, y: 17 }, { id: 'm2', n: 'Marketing 2', x: 57, y: 17 }, { id: 'm3', n: 'Marketing 3', x: 62, y: 17 }, { id: 'm4', n: 'Marketing 4', x: 52, y: 22 }, { id: 'm5', n: 'Marketing 5', x: 57, y: 22 },
   { id: 'o1', n: 'Organistas, ponta da mesa', x: 90, y: 10, junta: true, dir: 'right' }, ...[92, 95, 98, 101].flatMap((x, i) => [{ id: 'o' + (i + 2), n: 'Organistas ' + (i + 2), x, y: 9, junta: true }, { id: 'o' + (i + 6), n: 'Organistas ' + (i + 6), x, y: 12, junta: true, dir: 'up' }]), { id: 'f1', n: 'Financeiro 1', x: 64, y: 5 }, { id: 'f2', n: 'Financeiro 2', x: 69, y: 5 }, { id: 'f3', n: 'Financeiro 3', x: 73, y: 5 }, { id: 'd1', n: 'Fundadores 1', x: 52, y: 5 }, { id: 'd2', n: 'Fundadores 2', x: 57, y: 5 },
-  { id: 't1', n: 'Teclasom 1', x: 112, y: 46 }, { id: 't2', n: 'Teclasom 2', x: 119, y: 46 }, { id: 't3', n: 'Teclasom 3', x: 112, y: 49 }, { id: 't4', n: 'Teclasom 4', x: 119, y: 49 }, { id: 'x1', n: 'Onyx 1', x: 88, y: 37 }, { id: 'x2', n: 'Onyx 2', x: 94, y: 37 },
+  { id: 't1', n: 'Teclasom 1', x: 112, y: 46 }, { id: 't2', n: 'Teclasom 2', x: 119, y: 46 }, { id: 't3', n: 'Teclasom 3', x: 112, y: 49 }, { id: 't4', n: 'Teclasom 4', x: 119, y: 49 }, { id: 'x1', n: 'Onix 1', x: 88, y: 37 }, { id: 'x2', n: 'Onix 2', x: 94, y: 37 },
   { id: 'k1', n: 'Marketing externo 1', x: 57, y: 50 }, { id: 'k2', n: 'Marketing externo 2', x: 62, y: 50 }, { id: 'k3', n: 'Marketing externo 3', x: 67, y: 50 }, { id: 'k4', n: 'Marketing externo 4', x: 72, y: 50 }];
 const ITEM = ['#f0b94a', '#57c97b', '#7a4ad0', '#e24a4a', '#37b6a2'], MAD = { top: '#c88a4c', front: '#9b6330', leg: '#5f3817' };
 // mesa gigante das organistas: quatro de cada lado
@@ -476,7 +476,7 @@ function path(sx, sy, tx, ty, barra) {
 const naPraca = (x, y) => dentro(x, y, ...PRACA), fimDe = s => /-reuniao$/.test(s) ? 'reuniao' : /-cafe$|^a-/.test(s) ? 'pausa' : '';
 const zoneOf = (x, y) => x < 41 && y >= 3 && y < 10 ? (x < 12 ? '' : x > 12 && x < 21 ? 'reuniao' : x > 21 && x < 31 ? 'gravando' : x > 31 ? 'pausa' : '') : { 'g-reuniao': 'reuniao', 'g-brain': 'reuniao', 'g-cafe': 'pausa', 'g-descanso': 'pausa', 'v-reuniao': 'reuniao', 'k-reuniao': 'reuniao', 'v-cafe': 'pausa' }[lugar(x, y)] || fimDe(lugar(x, y));
 const ROOMS = [['Recepção do Vini', 7.5, 9.1], ['Facilitador Vini', 112.5, 9.4], ['Tarefas do Vini', 121.5, 10.6], ['Café do Vini', 133.5, 10.4], ['Descanso', 142.5, 10.4], ['Reunião com o Vini', 111, 25.2], ['Treino de oratória', 122.5, 26.4], ['Brainstorm', 133, 25], ['Mural do Vini', 143.5, 19.4], ['Reunião', 17, 9.1], ['Estúdio', 26.5, 9.1], ['Café', 36.5, 9.1], ['Estoque', 7, 20.6], ['Casa da Orquestra', 29.5, 18.6], ['Palco', 30, 25.6], ['Fundadores', 54.5, 9.1], ['Financeiro', 69, 9.1], ['Marketing', 62, 21.5], ['Casa das Organistas', 97, 14.9],
-  ['Reunião dos visitantes', 9, 43.5], ['Café e pausa', 23.5, 39], ['Ideias', 36, 43.5], ['Visitantes', 27, 51.2], ['Reunião', 56, 43.5], ['Brainstorm', 66, 43.5], ['Métricas', 74, 43], ['Marketing externo', 64.5, 53], ['Onyx', 91, 43.6], ['Teclasom', 117, 52.4],
+  ['Reunião dos visitantes', 9, 43.5], ['Café e pausa', 23.5, 39], ['Ideias', 36, 43.5], ['Visitantes', 27, 51.2], ['Reunião', 56, 43.5], ['Brainstorm', 66, 43.5], ['Métricas', 74, 43], ['Marketing externo', 64.5, 53], ['Onix', 91, 43.6], ['Teclasom', 117, 52.4],
   ...[['Reunião', 83.5, 9.4], ['Café', 84.5, 18.2], ['Ideias', 85, 26.2], ['Reunião', 91.5, 26.1], ['Café', 97.5, 21.4], ['Ideias', 102.5, 25.7], ['Reunião', 84.5, 59.4], ['Café', 92.8, 58.8], ['Ideias', 100.2, 59.4], ['Reunião', 129.5, 53.3], ['Café', 139.3, 49.2], ['Ideias', 144.6, 53.4]], ['Almoço', 44.9, 75], ['Jogos', 64, 74.6], ['Bate-papo', 57.5, 82], ['Descanso', 74, 79.8]];
 
 // cada lugar tem paredes: quem está do outro lado não ouve
