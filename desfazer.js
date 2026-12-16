@@ -7,7 +7,7 @@ window.fazDesfaz = ({ grava, toast, st, eu, ir, meuSt, mapa, view }) => {
   const gesto = () => { g++; hora = Date.now(); };
   ['pointerdown', 'click', 'submit', 'change'].forEach(e => addEventListener(e, gesto, true));
   addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') gesto(); }, true);
-  const serve = (p, d) => { const [c, k] = p.split('/'); if (!NOMES[c]) return false; if (c === 'gestor') return /^(comp|agendav|perm-.*)$/.test(k); if (c === 'interno') return k === 'mente' || k === 'meta'; return !(c === 'people' && (!d || 'uid' in d || 'login' in d)); };
+  const base = p => p.split('/')[0].split('_')[0], serve = (p, d) => { const k = p.split('/')[1], c = base(p); if (!NOMES[c]) return false; if (c === 'gestor') return /^(comp|agendav|perm-.*)$/.test(k); if (c === 'interno') return k === 'mente' || k === 'meta'; return !(c === 'people' && (!d || 'uid' in d || 'login' in d)); };
   const obj = x => x && typeof x === 'object' && !Array.isArray(x);
   // só o que mudou volta: assim o que outra pessoa fez no mesmo cartão fica como está
   const inverso = (v, d) => { const o = {}; for (const k in d) o[k] = obj(d[k]) && obj((v || {})[k]) ? inverso(v[k], d[k]) : (v || {})[k] ?? null; return o; };
@@ -15,7 +15,7 @@ window.fazDesfaz = ({ grava, toast, st, eu, ir, meuSt, mapa, view }) => {
   const entrada = () => { let u = pilha[pilha.length - 1]; if (!u || u.g !== g) { pilha.push(u = { g, docs: [] }); if (pilha.length > 20) pilha.shift(); } return u; };
   function anota(op, p, d, antes) {
     if (rodando || !g || Date.now() - hora > 20000 || !serve(p, d) || !antes && op === 'del') return () => { };
-    const u = entrada(), c = p.split('/')[0], novo = !antes && ITEM.includes(c), x = { p, op: novo ? 'del' : op === 'upd' || !antes ? 'upd' : 'set', d: novo ? null : op === 'upd' || !antes ? inverso(antes, d) : antes }; u.docs.push(x); u.nome = c === 'status' && d.av ? 'personagem' : c === 'gestor' && p.endsWith('/comp') ? 'compromisso' : u.nome || NOMES[c]; mostra();
+    const u = entrada(), c = base(p), novo = !antes && ITEM.includes(c), x = { p, op: novo ? 'del' : op === 'upd' || !antes ? 'upd' : 'set', d: novo ? null : op === 'upd' || !antes ? inverso(antes, d) : antes }; u.docs.push(x); u.nome = c === 'status' && d.av ? 'personagem' : c === 'gestor' && p.endsWith('/comp') ? 'compromisso' : u.nome || NOMES[c]; mostra();
     return () => { u.docs.splice(u.docs.indexOf(x), 1); if (!u.docs.length && !u.pos) { const i = pilha.indexOf(u); if (i >= 0) pilha.splice(i, 1); } mostra(); };
   }
   // andar: guarda de onde a pessoa saiu
@@ -26,7 +26,7 @@ window.fazDesfaz = ({ grava, toast, st, eu, ir, meuSt, mapa, view }) => {
   async function volta() {
     if (rodando) return; const u = pilha.pop(); if (!u) return toast('Não há nada para desfazer.'); rodando = true; clearTimeout(aviso); mostra(true); let ok = true;
     try {
-      for (const x of u.docs.reverse()) if (await grava(x.op, x.p, x.d && semFora(x.d)) === false) ok = false;
+      for (const x of u.docs.reverse()) if (await grava(x.op, '=' + x.p, x.d && semFora(x.d)) === false) ok = false;
       if (u.pos) { if (view() !== 'escritorio') ir('escritorio'); if (mapa()) mapa().goTo(u.pos[0], u.pos[1]); if (u.st && u.st !== st(eu()).st) await meuSt({ st: u.st }, true); }
     } finally { rodando = false; g = 0; mostra(true); }
     if (ok) toast(u.pos ? 'Desfeito. Voltando para onde você estava.' : 'Desfeito: ' + u.nome + '.' + (u.anx ? ' Os anexos apagados não voltam.' : ''));

@@ -12,7 +12,7 @@
   // ---------- dados ----------
   const banco = new Map(), ouvintes = [], escrevendo = new Map();
   let ligado = false, carga = null;
-  const FOTO = /^(fpriv|fvendas|fgeral|gestor\/arq)\//;
+  const FOTO = /^(fpriv|fmural|fvendas\w*|fgeral\w*|gestor\/arq)\//;
   const foto = p => ({ metadata: { fromCache: false }, docs: [...banco].filter(([k]) => k.startsWith(p + '/') && k.split('/').length === 2).map(([k, v]) => ({ id: k.slice(p.length + 1), data: () => structuredClone(v.dados) })) });
   const avisa = cs => ouvintes.forEach(([c, f]) => cs.has(c) && f(foto(c)));
   const junta = (a, b) => { const o = { ...(a || {}) }; for (const k in b) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) ? junta(o[k] && typeof o[k] === 'object' && !Array.isArray(o[k]) ? o[k] : {}, b[k]) : b[k]; return o; };
@@ -218,7 +218,7 @@
   async function abreVisita() {
     const { data: { session } } = await sb.auth.getSession(); if (!session) return telaVisita();
     const r = await sb.rpc('quem_sou'); if (r.error || r.data !== 'visita') { await sb.auth.signOut({ scope: 'local' }); return telaVisita(r.error ? '' : 'Sua visita terminou. Obrigado por vir!'); }
-    if (aberto) return; aberto = true; eu = session.user.id; papel = 'visita'; const t = $('#porta'); if (t) t.remove(); $('#app').hidden = false; tenta(); await poe('espaco.js?v=15'); await poe('visita.js?v=15'); aoVivo(); setInterval(confere, 30000);
+    if (aberto) return; aberto = true; eu = session.user.id; papel = 'visita'; const t = $('#porta'); if (t) t.remove(); $('#app').hidden = false; tenta(); await poe('espaco.js?v=16'); await poe('visita.js?v=16'); aoVivo(); setInterval(confere, 30000);
   }
   const poe = src => new Promise((ok, nao) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = nao; document.body.append(s); });
   let aberto = false;
@@ -229,7 +229,7 @@
     if (r.error) { if (r.status === 401 || r.error.code === 'PGRST301' || r.error.code === 'PGRST303') { await sb.auth.signOut({ scope: 'local' }); return tela(''); } return tela('', 'Sem ligação com o servidor. Veja a internet e tente de novo.'); }
     if (!r.data || r.data === 'visita') return tela('fora'); if (aberto) return; aberto = true; eu = session.user.id; papel = r.data;
     try { await atualiza(); } catch (e) { aberto = false; return tela('', 'Sem ligação com o servidor. Veja a internet e tente de novo.'); }
-    const t = $('#porta'); if (t) t.remove(); $('#app').hidden = false; await poe('chat.js?v=15'); await poe('espaco.js?v=15'); await poe('treino.js?v=15'); await poe('desfazer.js?v=15'); await poe('app.js?v=15'); aoVivo();
+    const t = $('#porta'); if (t) t.remove(); $('#app').hidden = false; await poe('chat.js?v=16'); await poe('espaco.js?v=16'); await poe('treino.js?v=16'); await poe('almoco.js?v=16'); await poe('desfazer.js?v=16'); await poe('app.js?v=16'); aoVivo();
   }
   // pede ao servidor para ler o Bling; a chave do Bling nunca passa por aqui
   window.mentorWeb = async corpo => { const { data: { session } } = await sb.auth.getSession(); const r = await fetch(URL_ + '/functions/v1/mentor', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CHAVE, Authorization: 'Bearer ' + (session ? session.access_token : '') }, body: JSON.stringify(corpo) }); return r.json(); };

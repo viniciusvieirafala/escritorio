@@ -17,7 +17,7 @@
   // o mapa inteiro só aparece quando alguém da equipe libera
   let solto = false;
   function libera() { const v = !!(Vivo.euSou() || {}).passe; if (!mapa || v === solto) return; solto = v; canal.escritorio(v); mapa.stop(); monta(); if (!v && Mapa.area(Vivo.onde(eu.id).x, Vivo.onde(eu.id).y) !== 'visitas') Vivo.anda(x, y); comeca(); toast(v ? 'A equipe liberou: agora você pode andar pelo escritório.' : 'Você voltou para a área dos visitantes.'); }
-  const comeca = () => { mapa = Mapa.start($('.mapa'), { so: !solto, people: gente, me: () => eu.id, status: i => Vivo.onde(i) || { x, y }, info: i => /^visita-/.test(i) ? { label: 'Visitante', color: '#e2883b' } : { label: 'Equipe', color: '#2f9e57' },
+  const comeca = () => { mapa = Mapa.start($('.mapa'), { energia: k => Vivo.energia(k), so: !solto, people: gente, me: () => eu.id, status: i => Vivo.onde(i) || { x, y }, info: i => /^visita-/.test(i) ? { label: 'Visitante', color: '#e2883b' } : { label: 'Equipe', color: '#2f9e57' },
     open: i => { if (i !== eu.id) Vivo.pede(i, 'conversa'); }, anda: (a, b) => Vivo.anda(a, b), aura: i => Vivo.aura(i), geladeira: () => { }, ponto: (t, a) => a !== 'visitas' && !(a === 'casa' && t === 'lousa') ? 0 : t === 'lousa' ? Vivo.abreLousa(a) : Espaco.abre(a, t), near: i => { perto = i; botao(); }, moved: () => { }, meta: () => ({ key: 'v', pct: 100, big: 'Casa da Orquestra', small: 'Bem-vindo!' }) }); }; comeca(); libera();
   setInterval(() => { botao(); const o = Vivo.onde(eu.id); Espaco.atalhos($('.e-atalhos'), o ? Mapa.area(o.x, o.y) : ''); }, 700);
   toast('Ande com as setas ou tocando no chão. Para a reunião, toque em Ir para a reunião.');

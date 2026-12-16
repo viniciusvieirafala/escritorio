@@ -1,7 +1,7 @@
 // Conversa ao vivo no mapa: voz e vídeo vão direto de um computador para o outro, sem gravar e sem passar pelo banco.
 // Quem é quem vem sempre do servidor (quem_esta e o carimbo dos recados), nunca do que o outro lado diz.
 window.Vivo = (() => {
-  const ICE = [{ urls: 'stun:stun.cloudflare.com:3478' }, { urls: 'stun:stun.l.google.com:19302' }], PERTO = 3, LONGE = 4.6, CHAMA = 30000;
+  const ICE = [{ urls: 'stun:stun.cloudflare.com:3478' }, { urls: 'stun:stun.l.google.com:19302' }], SETOR = ['marketing', 'organistas', 'onyx', 'teclasom'], PERTO = 3, LONGE = 4.6, CHAMA = 30000;
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
   const ls = { get: k => { try { return localStorage.getItem('cdo-' + k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem('cdo-' + k, v); } catch (e) { } } };
   let T = null, eu = '', op = {}, caixa = null, ligado = false, outro = false, micT = null, camT = null, telaT = null, pedido = null, ampla = false, ultimoSinal = 0, foraDaCadeira = new Map(), negados = new Set(), lista = false, querLousa = false, titulo = '';
@@ -19,10 +19,11 @@ window.Vivo = (() => {
   }
   const senta = p => !!p && !p.indo && Mapa.sentado(p.x, p.y);
   // quem pode usar cada sala: a da Casa é da equipe (visitante só liberado); a dos visitantes é de todos; a do marketing externo é de quem trabalha
-  const pode = (u, s) => s === 'visitas' || (s === 'vini' || s === 'brain' ? !visita(u) || !!g(u).passe : s === 'casa' || s === 'mktext' ? podeSala(u, s) : false);
+  const pode = (u, s) => s === 'visitas' || (SETOR.includes(s) ? !visita(u) : (s === 'vini' || s === 'brain' ? !visita(u) || !!g(u).passe : s === 'casa' || s === 'mktext' ? podeSala(u, s) : false));
   const podeSala = (u, s) => s === 'casa' ? !ext(u) && (!visita(u) || !!g(u).sala) : !visita(u);
   // qual sala combina com quem vai conversar
-  const salaCom = u => { const l = u === undefined ? [eu] : [eu, u], ar = meu.x === null ? '' : Mapa.area(meu.x, meu.y); return ar === 'vini' && !l.some(visita) ? (Mapa.lugar(meu.x, meu.y) === 'g-brain' ? 'brain' : 'vini') : l.some(visita) || ar === 'visitas' ? 'visitas' : ar === 'mktext' ? 'mktext' : l.some(ext) ? 'visitas' : 'casa'; };
+  // cada setor tem a própria sala; com visitante, a reunião é na área dos visitantes
+  const salaCom = u => { const l = u === undefined ? [eu] : [eu, u], ar = meu.x === null ? '' : Mapa.area(meu.x, meu.y), ms = op.dep ? op.dep() : '', minha = SETOR.includes(ms) || ms === 'mktext' ? ms : ''; if (!l.some(visita) && SETOR.includes(ar)) return ar; if (!l.some(visita) && minha && !['vini', 'visitas', 'mktext'].includes(ar)) return minha; return ar === 'vini' && !l.some(visita) ? (Mapa.lugar(meu.x, meu.y) === 'g-brain' ? 'brain' : 'vini') : l.some(visita) || ar === 'visitas' ? 'visitas' : ar === 'mktext' ? 'mktext' : l.some(ext) ? 'visitas' : 'casa'; };
   const aberto = () => meu.aberto && !diretos.size && !(op.ocupado && op.ocupado());
   function deve(u) {
     if (outro || !ligado || !on(u) || !gente.has(eu)) return false;
@@ -37,7 +38,8 @@ window.Vivo = (() => {
     for (const w of vivos.keys()) { if (w === u || !livres(w)) continue; const c = pos(w); if (c && !senta(c) && junto(a, c, lim) && junto(c, b, lim)) return true; }
     return false;
   }
-  const junto = (a, b, lim) => Mapa.lugar(a.x, a.y) === Mapa.lugar(b.x, b.y) && Math.hypot(a.x - b.x, a.y - b.y) <= lim;
+  // no cantinho do descanso a conversa não abre sozinha
+  const junto = (a, b, lim) => Mapa.lugar(a.x, a.y) !== 'a-descanso' && Mapa.lugar(a.x, a.y) === Mapa.lugar(b.x, b.y) && Math.hypot(a.x - b.x, a.y - b.y) <= lim;
   const livres = u => aberto() && vivos.get(u).aberto && gente.has(u) && visita(u) === euVisita();
   // verde: é só chegar; amarelo tracejado: precisa pedir; azul: conversando agora
   function aura(id) {
@@ -141,6 +143,7 @@ window.Vivo = (() => {
     if (m.tipo === 'tchau') { const o = ofertas.get(u); if (o && o.k === d.k) ofertas.delete(u); if (p && p.k === d.k) { espera.set(u, Date.now() + 1500); fecha(u, false); } return; }
     if (m.tipo === 'muta') { const v = vivos.get(u); if (v) { v.sent = +d.sent || v.sent; v.lid = Math.max(v.lid || 0, Math.min(+d.lid || 0, 1e6)); } if (lider() === u && micT) { micT.stop(); micT = null; trocaFaixas(); toast(`${nome(u)}, líder da sala, desligou o seu microfone. Ligue de novo quando for falar.`); } return; }
     if (m.tipo === 'lider') { if (lider() === u && Number.isInteger(d.n) && d.n > 0 && d.n < 1e6) { meu.lid = d.n; estado(); toast('Você agora é líder da sala. Pode desligar o microfone dos outros.'); pinta(); } return; }
+    if (m.tipo === 'jogo') { if (op.jogo && !visita(u)) op.jogo(u, d); return; }
     if (m.tipo === 'sala') { await releQuem(); return avalia(); }
     if (m.tipo === 'pede') { if (entra.has(u)) return; entra.set(u, { modo: ['reuniao', 'ligar'].includes(d.modo) ? d.modo : 'conversa', sala: d.sala, t: Date.now() }); sino(); return pinta(); }
     if (m.tipo === 'cancela') { entra.delete(u); if (d.fim) { aceitos.delete(u); if (diretos.delete(u)) { toast(nome(u) + ' encerrou a conversa.'); estado(); } return avalia(); } return pinta(); }
@@ -200,8 +203,9 @@ window.Vivo = (() => {
   // durante a caminhada vai no máximo um aviso a cada 0,35 s; parado, não vai nada
   function anda(x, y) { if (!T || outro) return; meu.x = x; meu.y = y; clearTimeout(at); const falta = Math.max(0, proximo - Date.now()); at = setTimeout(() => { proximo = Date.now() + 350; if (ligado) T.anda({ u: eu, s: S, n: ++meu.n, x, y }); }, falta); clearTimeout(et); et = setTimeout(estado, 900); }
   const inteiro = (v, m) => Number.isInteger(v) && v >= 0 && v < m;
+  const PRATOS = { arroz: '🍛', salada: '🥗', massa: '🍝', pizza: '🍕', lanche: '🍔', marmita: '🍱', fruta: '🍎', cafe: '☕' };
   // n cresce a cada aviso da pessoa: o mais novo vale, venha da presença ou de um recado direto
-  const ficha = v => ({ s: v.s, n: +v.n || 0, t: v.t, x: v.x, y: v.y, px: v.x, py: v.y, mic: !!v.mic, cam: !!v.cam, tela: !!v.tela, aberto: v.aberto !== false, sent: +v.sent || 0, lid: +v.lid || 0 });
+  const ficha = v => ({ s: v.s, n: +v.n || 0, t: v.t, x: v.x, y: v.y, px: v.x, py: v.y, mic: !!v.mic, cam: !!v.cam, tela: !!v.tela, aberto: v.aberto !== false, sent: +v.sent || 0, lid: +v.lid || 0, prato: PRATOS[v.prato] ? v.prato : '', nrg: !!v.nrg });
   const vale = v => !!v && !!v.u && !!v.s && inteiro(v.x, Mapa.W) && inteiro(v.y, Mapa.H);
   function contou(m) { const v = vale(m) && m.u !== eu && vivos.get(m.u); if (!v || v.s !== m.s || !(m.n > v.n)) return; vivos.set(m.u, ficha(m)); op.mudou && op.mudou(); avalia(); }
   function chegou(l) {
@@ -224,7 +228,7 @@ window.Vivo = (() => {
   };
   const svg = (k, off) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${IC[k]}${off ? '<path d="M3 3l18 18" stroke="#e24a4a" stroke-width="3"/>' : ''}</svg>`;
   const acao = { mutaTodos, mic, cam, tela, sentar: () => sentar(), levanta, amplia: () => { ampla = !ampla; pinta(); }, som: () => { pares.forEach(p => { p.mudo = false; toca(p); }); pinta(); }, pessoas: () => { lista = !lista; pinta(); }, desliga, lousa: () => { if (Lousa.aberta()) return Lousa.fecha(); abreLousa(); }, aqui: () => { meu.t = Date.now(); outro = false; estado(); pinta(); }, aberto: () => { meu.aberto = !meu.aberto; ls.set('aberto', meu.aberto ? '1' : '0'); estado(); avalia(); toast(meu.aberto ? 'Quem chegar perto já pode conversar com você.' : 'Agora só conversa com você quem pedir e você aceitar.'); } };
-  const SALAS = ['casa', 'visitas', 'mktext', 'vini', 'brain']; let naLousa = '';
+  const SALAS = ['casa', 'visitas', 'mktext', 'vini', 'brain', ...SETOR]; let naLousa = '';
   function abreLousa(qual) {
     const a = pos(eu), s = senta(a), quer = SALAS.includes(qual) ? qual : s || salaCom(); if (quer === 'mktext' && op.lousaDe && !op.lousaDe(quer)) return toast('Esta lousa é só do marketing externo.');
     if (quer === 'casa' && ext(eu)) return toast('Esta sala é da equipe da Casa da Orquestra.'); if (s !== quer) { querLousa = quer; toast('A lousa abre quando você sentar na reunião.'); return sentar(quer); } if (!pode(eu, s)) return toast('Espere alguém da equipe deixar você entrar.'); ampla = false; lista = false; naLousa = s; Lousa.abre({ canal: T.lousa(s), toast, visita: euVisita(), fechou: pinta }); pinta(); }
@@ -254,10 +258,10 @@ window.Vivo = (() => {
     // botões
     const mostra = noMapa || n || micT || camT || telaT; bar.hidden = !mostra;
     if (outro) troca(bar, '<button class="b s g" data-v="aqui">Usar a conversa aqui</button>');
-    else troca(bar, `<button class="b ${n && !micT ? 'g' : ''}" data-v="mic" aria-pressed="${!!micT}" aria-label="${micT ? 'Desligar o microfone' : 'Ligar o microfone'}" title="${micT ? 'Desligar o microfone' : 'Ligar o microfone'}">${svg('mic', !micT)}${n && !micT ? 'Ligar microfone' : ''}</button><button class="b" data-v="cam" aria-pressed="${!!camT}" aria-label="${camT ? 'Desligar a câmera' : 'Ligar a câmera'}" title="${camT ? 'Desligar a câmera' : 'Ligar a câmera'}">${svg('cam', !camT)}</button>${n && navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia ? `<button class="b" data-v="tela" aria-pressed="${!!telaT}" title="Mostrar a minha tela" aria-label="Mostrar a minha tela">${svg('tela')}</button>` : ''}${sentei ? '<button class="b g" data-v="levanta">Sair da reunião</button>' : '<button class="b" data-v="sentar">Ir para a reunião</button>'}${dentro && noMapa && sentei !== 'vini' ? `<button class="b" data-v="lousa" aria-pressed="${lou}">Lousa</button>` : ''}${dentro && n && lider() === eu ? '<button class="b" data-v="mutaTodos">Silenciar todos</button>' : ''}${diretos.size ? '<button class="b x" data-v="desliga">Encerrar conversa</button>' : ''}${!sentei && !diretos.size && aw && on(aw) && !pares.has(aw) && !pedido && !senta(pos(aw)) ? `<button class="b g" data-v="pedir" data-u="${esc(aw)}">Pedir para conversar com ${esc(ao.name)}</button>` : ''}${euVisita() || sentei || diretos.size ? '' : `<button class="b ${n ? '' : 'g'}" data-v="pessoas" aria-expanded="${lista}">Falar com alguém</button>`}${euVisita() ? '' : `<button class="b s" data-v="aberto" aria-pressed="${meu.aberto}">${meu.aberto ? 'Conversa livre' : 'Só com pedido'}</button>`}${dentro && !lou ? `<button class="b" data-v="pessoas" aria-expanded="${lista}">Quem está na sala</button>` : ''}${n && !lou ? `<button class="b s" data-v="amplia">${ampla ? 'Diminuir' : 'Ampliar'}</button>` : ''}${[...pares.values()].some(p => p.mudo) ? '<button class="b s g" data-v="som">Ativar o som</button>' : ''}`);
+    else troca(bar, `<button class="b ${n && !micT ? 'g' : ''}" data-v="mic" aria-pressed="${!!micT}" aria-label="${micT ? 'Desligar o microfone' : 'Ligar o microfone'}" title="${micT ? 'Desligar o microfone' : 'Ligar o microfone'}">${svg('mic', !micT)}${n && !micT ? 'Ligar microfone' : ''}</button><button class="b" data-v="cam" aria-pressed="${!!camT}" aria-label="${camT ? 'Desligar a câmera' : 'Ligar a câmera'}" title="${camT ? 'Desligar a câmera' : 'Ligar a câmera'}">${svg('cam', !camT)}</button>${n && navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia ? `<button class="b" data-v="tela" aria-pressed="${!!telaT}" title="Mostrar a minha tela" aria-label="Mostrar a minha tela">${svg('tela')}</button>` : ''}${sentei ? '<button class="b g" data-v="levanta">Sair da reunião</button>' : '<button class="b" data-v="sentar">Ir para a reunião</button>'}${dentro && noMapa ? `<button class="b" data-v="lousa" aria-pressed="${lou}">Lousa</button>` : ''}${dentro && n && lider() === eu ? '<button class="b" data-v="mutaTodos">Silenciar todos</button>' : ''}${diretos.size ? '<button class="b x" data-v="desliga">Encerrar conversa</button>' : ''}${!sentei && !diretos.size && aw && on(aw) && !pares.has(aw) && !pedido && !senta(pos(aw)) ? `<button class="b g" data-v="pedir" data-u="${esc(aw)}">Pedir para conversar com ${esc(ao.name)}</button>` : ''}${euVisita() || sentei || diretos.size ? '' : `<button class="b ${n ? '' : 'g'}" data-v="pessoas" aria-expanded="${lista}">Falar com alguém</button>`}${euVisita() ? '' : `<button class="b s" data-v="aberto" aria-pressed="${meu.aberto}">${meu.aberto ? 'Conversa livre' : 'Só com pedido'}</button>`}${dentro && !lou ? `<button class="b" data-v="pessoas" aria-expanded="${lista}">Quem está na sala</button>` : ''}${n && !lou ? `<button class="b s" data-v="amplia">${ampla ? 'Diminuir' : 'Ampliar'}</button>` : ''}${[...pares.values()].some(p => p.mudo) ? '<button class="b s g" data-v="som">Ativar o som</button>' : ''}`);
     const l = [...pares.values()], ok = l.filter(p => p.ok).map(p => nome(p.u)), vai = l.filter(p => !p.ok).map(p => nome(p.u)); let t = '';
     if (!ligado) t = 'Ligando a conversa ao vivo...'; else if (outro) t = 'O escritório está aberto em outra aba ou aparelho seu.';
-    else if (sentei && !dentro) t = ext(eu) ? 'Esta sala é da equipe da Casa. Use a sala dos visitantes.' : 'Espere alguém da equipe deixar você entrar na reunião.';
+    else if (sentei && !dentro) t = ext(eu) ? 'Esta sala é da equipe da Casa da Orquestra. Use a sala do seu setor.' : 'Espere alguém da equipe deixar você entrar na reunião.';
     else if (ok.length) t = (sentei ? 'Na reunião com ' : 'Conversando com ') + ok.join(', ') + (dentro ? (lider() === eu ? '. Você é líder da sala' : lider() ? '. Líder: ' + nome(lider()) : '') : '') + (micT ? '' : PRESO ? '. Aqui dentro do Claude você só ouve. Para falar, abra no Chrome.' : '. Seu microfone está desligado.'); else if (vai.length) t = 'Ligando com ' + vai.join(', ') + '...'; else if (!sentei && ao && ao.id) { const w = uidDe(ao.id), q = ao.name; t = !w ? q + ' ainda não criou o login.' : !on(w) ? q + ' não está com o escritório aberto agora.' : pos(w) && senta(pos(w)) ? q + ' está em reunião.' : !aberto() ? 'Você está em Só com pedido. Toque em Conversa livre para abrir.' : !vivos.get(w).aberto ? q + ' prefere receber um pedido antes.' : visita(w) !== euVisita() ? 'Com visitantes, peça para conversar.' : 'Chegue um pouco mais perto de ' + q + '.'; }
     else if (sentei) t = 'Você está na sala. Só quem sentar aqui vê e ouve.';
     if (!t && PRESO && noMapa) t = 'Aqui dentro do Claude o microfone é bloqueado. Para falar, abra o escritório no Chrome.';
@@ -290,7 +294,8 @@ window.Vivo = (() => {
   return {
     liga, anda, pede, aura, abreLousa, emUso: () => pares.size > 0 || Lousa.aberta() || !!(micT || camT || telaT || pedido || entra.size), sentar, passe, boneco, euSou: () => g(eu), salaCom, ativo: () => !!T && ligado, mudouStatus: () => { estado(); },
     online: id => { const u = uidDe(id); return !!u && u !== eu && on(u); }, ligadoCom: id => { const p = pares.get(uidDe(id)); return !!p; },
-    onde: id => { const u = id === op.eu ? eu : uidDe(id); if (!u) return null; if (u === eu) return meu.x === null ? null : { x: meu.x, y: meu.y, voz: micT ? '🎙' : '' }; const v = vivos.get(u); return v ? { x: v.x, y: v.y, voz: v.mic ? '🎙' : '' } : null; },
+    onde: id => { const u = id === op.eu ? eu : uidDe(id); if (!u) return null; if (u === eu) return meu.x === null ? null : { x: meu.x, y: meu.y, voz: (micT ? '🎙' : '') + (meu.nrg ? '⚡' : '') + (PRATOS[meu.prato] || '') }; const v = vivos.get(u); return v ? { x: v.x, y: v.y, voz: (v.mic ? '🎙' : '') + (v.nrg ? '⚡' : '') + (PRATOS[v.prato] || '') } : null; },
+    pratos: PRATOS, energia: k => { meu.nrg = !!k; estado(); }, prato: k => { meu.prato = PRATOS[k] ? k : ''; estado(); }, jogo: (u, d) => T.avisa(u, 'jogo', { s: S, ps: (vivos.get(u) || {}).s || null, ...d }), naPraca: () => [...vivos].filter(([u, v]) => gente.has(u) && !visita(u) && Mapa.naPraca(v.x, v.y)).map(([u]) => ({ uid: u, nome: nome(u), id: g(u).id })), nome,
     temConta: id => !!uidDe(id), visitantes: () => [...gente.values()].filter(p => p.visita && (on(p.uid) || p.uid === eu)).map(p => ({ id: p.id, name: p.nome, avatar: boneco(p), visita: true, passe: !!p.passe, desk: '' })),
     equipe: () => [...gente.values()].filter(p => !p.visita && on(p.uid)).map(p => ({ id: p.id, name: p.nome, avatar: p.avatar || {}, desk: '' })), _: { pares, vivos, gente, meu, pos, deve }
   };

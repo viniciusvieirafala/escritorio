@@ -1,6 +1,6 @@
 // Escritório em pixel art: mapa, móveis, bonequinhos e movimento.
 (() => {
-const T = 16, W = 150, H = 60;
+const T = 16, W = 150, H = 92;
 const solid = Array.from({ length: H }, () => Array(W).fill(false));
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const px = (c, col, x, y, w = 1, h = 1) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
@@ -33,7 +33,7 @@ function tiles(x0, y0, w, h, a, l) {
 }
 // jardim
 px(b, '#8fd07a', 0, 0, W * T, H * T);
-for (let i = 0; i < 4200; i++) { const x = Math.floor(rnd(i, 1) * W * T), y = Math.floor(rnd(i, 2) * H * T); px(b, i % 3 ? '#7cc169' : '#a6de90', x, y, 2, 1); }
+for (let i = 0; i < 6400; i++) { const x = Math.floor(rnd(i, 1) * W * T), y = Math.floor(rnd(i, 2) * H * T); px(b, i % 3 ? '#7cc169' : '#a6de90', x, y, 2, 1); }
 wood(3, 13, 38, 14, '#e9c48d', '#d6ab70', '#f0cf9d');           // salão
 carpet(3, 3, 9, 10, '#33508f', '#2e4984');                      // sala do gestor
 carpet(13, 3, 8, 10, '#7f95b8', '#788eb2');                     // reunião
@@ -106,8 +106,27 @@ deita(108, 115, 14, [], '#dfe6f3', '#7386ab'); deita(117, 127, 14, [], '#f2c36b'
 px(b, '#b07a41', 119 * T, 17 * T, 7 * T, 3 * T); for (let i = 0; i < 6; i++) px(b, '#c88a4c', 119 * T, 17 * T + i * 8, 7 * T, 6); px(b, '#f0b94a', 119 * T, 20 * T - 3, 7 * T, 3); // palco do treino
 px(b, '#e9c48d', 29 * T, 27 * T, 2 * T, T); px(b, '#9fd8ea', 28 * T + 3, 27 * T + 2, 10, 12); px(b, '#9fd8ea', 31 * T + 3, 27 * T + 2, 10, 12);
 
+// ---------- salas próprias de cada setor: reunião com lousa, café e ideias ----------
+// Marketing: três salas em pé, à direita da sala deles
+tiles(77, 3, 2, 24, '#e6edf8', '#cbd6ea'); carpet(80, 3, 7, 7, '#3f6fb5', '#3b69ad', '#f0b94a'); tiles(80, 13, 7, 6, '#f3ece1', '#dfd4c4'); carpet(80, 22, 7, 5, '#e3b04a', '#dca640');
+predio(76, 0, 12, 28, '#dfe8f7', '#3f6fb5'); cap(79, 3, 1, 24); deita(80, 87, 10, [], '#f2c36b', '#a86f34'); deita(80, 87, 19, [], '#fbeecb', '#b98a35'); porta(76, 18, 1, 2, '#3f6fb5', 1); [6, 15, 23].forEach(y => porta(79, y, 1, 2, '#e6edf8', 1));
+// Casa das Organistas: embaixo, com o café no corredor da entrada
+carpet(89, 19, 5, 8, '#c22f34', '#b7292f', '#f0b94a'); tiles(95, 19, 5, 8, '#fbe9e2', '#ecc9bd'); carpet(101, 19, 4, 8, '#e3b04a', '#dca640');
+predio(88, 16, 18, 12, '#e0403f', '#8f1620'); cap(94, 16, 1, 12); cap(100, 16, 1, 12); [[88, 16, 18, 1], [88, 16, 1, 12], [105, 16, 1, 12], [88, 27, 18, 1], [94, 16, 1, 12], [100, 16, 1, 12]].forEach(([x, y, w, h]) => { px(b, '#a81c26', x * T, y * T, w * T, h * T); px(b, '#d8484c', x * T, y * T, w * T, 2); });
+porta(96, 16, 2, 3, '#f3cdbf'); porta(96, 27, 2, 1, '#fbe9e2'); porta(94, 22, 1, 2, '#c22f34', 1); porta(100, 22, 1, 2, '#e3b04a', 1);
+// Onyx: atrás da loja
+wood(80, 48, 24, 3, '#f2d27a', '#d9b44f', '#f8e09a'); carpet(80, 54, 8, 6, '#2a2a33', '#25252d', '#f4b400'); tiles(89, 54, 7, 6, '#f3ece1', '#dfd4c4'); carpet(97, 54, 7, 6, '#e07a4f', '#d67147');
+predio(79, 45, 26, 16, '#f4b400', '#8a6200'); deita(80, 104, 51, [86, 94, 102], '#f7c93a', '#8a6200', '#f2d27a'); cap(88, 51, 1, 9); cap(96, 51, 1, 9); porta(90, 45, 2, 3, '#f2d27a');
+// Teclasom: ao lado da loja
+wood(126, 41, 22, 3, '#d9b8a0', '#bf9a81', '#e5c9b5'); carpet(126, 47, 7, 7, '#6e1f35', '#661b30', '#d9a441'); tiles(134, 47, 7, 7, '#f3ece1', '#dfd4c4'); carpet(142, 47, 6, 7, '#4d8a78', '#478270');
+predio(125, 38, 24, 17, '#8c2f48', '#4d1122'); deita(126, 148, 44, [131, 139, 146], '#a8475f', '#4d1122', '#d9b8a0'); cap(133, 44, 1, 10); cap(141, 44, 1, 10); porta(125, 42, 1, 2, '#d9b8a0', 1);
+// ---------- almoço: prédio grande, longe dos setores ----------
+const PONTO_E = [[84, 13], [95, 25], [94, 59], [137, 53], [25, 36], [134, 4], [38, 3], [33, 66]], PRACA = [12, 63, 70, 27], PORTAL = [44, 63, 2, 3];
+via(44, 52, 2, 11); wood(13, 66, 34, 23, '#eccb96', '#d4ad73', '#f4d9ab'); tiles(13, 66, 34, 3, '#f3ece1', '#dfd4c4'); carpet(48, 66, 33, 10, '#4b4260', '#463d5a', '#6ff2ff'); carpet(48, 79, 19, 10, '#2f8f83', '#2b857a', '#f0b94a'); carpet(68, 79, 13, 10, '#33508f', '#2e4984');
+predio(...PRACA, '#f2c36b', '#a86f34'); cap(47, 66, 1, 23); deita(48, 81, 76, [56], '#d3e8df', '#3f7362', '#4b4260'); cap(67, 76, 1, 13); porta(...PORTAL, '#eccb96'); porta(47, 70, 1, 2, '#4b4260', 1); porta(47, 83, 1, 2, '#2f8f83', 1); porta(67, 83, 1, 2, '#33508f', 1);
+
 function windowAt(x, y, w) { px(b, '#1c294c', x * T, y * T + 5, w * T, 20); for (let i = 0; i < w; i++) { px(b, '#a9e0f0', x * T + i * T + 2, y * T + 7, 12, 16); px(b, '#d8f4fa', x * T + i * T + 3, y * T + 8, 4, 8); } }
-windowAt(8, 1, 3); windowAt(109, 2, 3); windowAt(113, 2, 3); windowAt(131, 2, 3); windowAt(139, 2, 3); windowAt(144, 2, 3); windowAt(19, 34, 3); windowAt(24, 34, 3); windowAt(51, 34, 2); windowAt(90, 4, 3); windowAt(101, 4, 3); windowAt(108, 39, 3); windowAt(120, 39, 3); windowAt(34, 1, 2); windowAt(38, 1, 2); windowAt(50, 1, 3); windowAt(57, 1, 3); windowAt(64, 1, 3); windowAt(71, 1, 3);
+windowAt(8, 1, 3); windowAt(109, 2, 3); windowAt(113, 2, 3); windowAt(131, 2, 3); windowAt(139, 2, 3); windowAt(144, 2, 3); windowAt(19, 34, 3); windowAt(24, 34, 3); windowAt(51, 34, 2); windowAt(90, 4, 3); windowAt(101, 4, 3); windowAt(108, 39, 3); windowAt(120, 39, 3); windowAt(34, 1, 2); windowAt(38, 1, 2); windowAt(50, 1, 3); windowAt(57, 1, 3); windowAt(64, 1, 3); windowAt(71, 1, 3); windowAt(28, 64, 3); windowAt(33, 64, 3); windowAt(38, 64, 3); windowAt(49, 64, 3); windowAt(75, 64, 4); windowAt(70, 77, 4); windowAt(76, 77, 3);
 // quadro do gestor e quadro branco da reunião
 px(b, '#8a6a3f', 4 * T, T + 6, 40, 20); px(b, '#16213e', 4 * T + 2, T + 8, 36, 16); px(b, '#f0b94a', 4 * T + 8, T + 12, 24, 2); px(b, '#fff', 4 * T + 8, T + 17, 16, 2);
 px(b, '#6d7a99', 14 * T, T + 4, 96, 23); px(b, '#fff', 14 * T + 2, T + 6, 92, 19); px(b, '#d9534f', 14 * T + 8, T + 10, 22, 2); px(b, '#3f6fb5', 14 * T + 8, T + 15, 34, 2); px(b, '#3c9a63', 14 * T + 8, T + 20, 14, 2);
@@ -123,12 +142,17 @@ function quadro(tipo, area, x, y, w) {
   R('#5d6885', 0, 0, L, 25); R(tipo === 'metricas' ? '#16213e' : tipo === 'mural' ? '#c99a62' : '#fff', 2, 2, L - 4, 21);
   if (tipo === 'lousa') { R('#d9534f', 8, 6, 22, 2); R('#3f6fb5', 8, 11, 34, 2); R('#3c9a63', 8, 16, 16, 2); [4, 9, 6, 13].forEach((n, i) => R('#3f6fb5', L - 36 + i * 7, 20 - n, 5, n)); }
   else if (tipo === 'treino') { R('#16213e', 2, 2, L - 4, 21); R('#e24a4a', 7, 6, 5, 5); R('#fff', 16, 7, 24, 3); for (let i = 0; i < 11; i++) R('#6ff2ff', 7 + i * 6, 19 - (i * 5 % 7), 3, 2 + (i * 5 % 7)); }
+  else if (tipo === 'prato') { R('#2b3a2f', 2, 2, L - 4, 21); R('#f7f1e3', 8, 6, 34, 2); [0, 1, 2].forEach(i => { R('#f0b94a', 8, 11 + i * 4, 4, 2); R('#cdeeb8', 15, 11 + i * 4, 30 - i * 6, 2); }); R('#fff', L - 30, 8, 18, 10); R('#e24a4a', L - 26, 10, 6, 6); R('#57c97b', L - 19, 11, 5, 5); }
+  else if (tipo === 'jogos') { R('#16213e', 2, 2, L - 4, 21); ['#e24a4a', '#6ff2ff', '#f0b94a', '#57c97b', '#e8649a'].forEach((c, i) => { R(c, 8 + i * 18, 6 + i % 2 * 3, 10, 10); R('#16213e', 11 + i * 18, 9 + i % 2 * 3, 4, 4); }); }
+  else if (tipo === 'papo') { R('#16213e', 2, 2, L - 4, 21); R('#fff', 8, 5, 30, 9); R('#fff', 12, 14, 4, 3); R('#f0b94a', 46, 9, 34, 9); R('#f0b94a', 72, 18, 4, 3); }
   else if (tipo === 'metricas') { [5, 9, 7, 12, 10, 15].forEach((n, i) => R(i === 5 ? '#f0b94a' : '#6f97d3', 8 + i * 9, 20 - n, 6, n)); R('#57c97b', L - 24, 6, 16, 3); R('#8fa3d1', L - 24, 12, 12, 2); R('#8fa3d1', L - 24, 16, 14, 2); }
   else for (let i = 0; i < (L - 10) / 12; i++) { const c = ['#fbe38a', '#f5b8c8', '#b9e3f2', '#cdeeb8'][(i + x) % 4]; R(c, 5 + i * 12, 4 + (i % 3), 9, 8); R('rgba(16,24,48,.35)', 7 + i * 12, 7 + (i % 3), 5, 1); if (i % 2) { R(['#f5b8c8', '#fbe38a'][i % 4 >> 1], 5 + i * 12, 14, 9, 7); R('rgba(16,24,48,.35)', 7 + i * 12, 17, 5, 1); } }
 }
 quadro('lousa', 'visitas', 6, 34, 7); quadro('ideias', 'visitas', 32, 34, 7); quadro('mural', 'visitas', 25, 46, 8);
 quadro('lousa', 'mktext', 54, 34, 6); quadro('ideias', 'mktext', 63, 34, 6); quadro('metricas', 'mktext', 72, 34, 4); quadro('mural', 'mktext', 52, 46, 5); quadro('criativos', 'mktext', 60, 46, 5);
 quadro('tarefas', 'vini', 118, 2, 7); quadro('treino', 'vini', 119, 15, 6); quadro('lousa', 'brain', 132, 15, 5); quadro('mural', 'vini', 141, 15, 6); quadro('mural', 'onyx', 86, 34, 3); quadro('mural', 'teclasom', 112, 39, 3);
+quadro('lousa', 'vini', 108, 15, 5); quadro('lousa', 'marketing', 81, 1, 5); quadro('ideias', 'marketing', 81, 20, 5); quadro('lousa', 'organistas', 89, 17, 5); quadro('ideias', 'organistas', 101, 17, 4); quadro('lousa', 'onyx', 80, 52, 5); quadro('ideias', 'onyx', 97, 52, 5); quadro('lousa', 'teclasom', 126, 45, 5); quadro('ideias', 'teclasom', 142, 45, 4);
+quadro('prato', 'almoco', 16, 64, 9); quadro('jogos', 'almoco', 58, 64, 8); quadro('papo', 'almoco', 59, 77, 6);
 // instrumentos na parede
 function guitar(x, y, col, hi) { px(b, '#5b3a1e', x + 4, y, 2, 12); px(b, '#2b1c10', x + 3, y, 4, 3); px(b, col, x + 1, y + 11, 8, 5); px(b, col, x, y + 15, 10, 7); px(b, hi, x + 1, y + 16, 2, 5); px(b, '#1b120a', x + 4, y + 15, 2, 2); }
 [['#c8652b', '#e68a4f'], ['#b5322f', '#d95a55'], ['#e0a640', '#f4c871'], ['#26324f', '#4a5a82'], ['#7c3f1d', '#a55f33'], ['#2f8f83', '#57b8ab']].forEach((g, i) => guitar(27 * T + 6 + i * 28, 11 * T + 2, ...g));
@@ -161,8 +185,8 @@ function tree(x, y) { obj(x, y, 2, 2, (g, w, h) => { px(g, 'rgba(16,24,48,.18)',
 function chair(x, y, c = '#3a4564') { obj(x, y, 1, 1, (g, w, h) => { shadow(g, w, h); px(g, c, 3, 4, 10, 7); px(g, 'rgba(255,255,255,.18)', 3, 4, 10, 2); px(g, '#232c47', 4, 11, 2, 4); px(g, '#232c47', 10, 11, 2, 4); }, { solid: false, lift: 10 }); }
 function sofa(x, y, w, c, hi) { obj(x, y, w, 1, (g, W2, h) => { shadow(g, W2, h); px(g, c, 0, 2, W2, h - 4); px(g, hi, 2, 2, W2 - 4, 6); for (let i = 0; i < w; i++) px(g, hi, 4 + i * T, 11, 11, 6); px(g, c, 0, 8, 3, h - 10); px(g, c, W2 - 3, 8, 3, h - 10); }, { up: 6 }); }
 
-[[0, 1], [0, 6], [0, 12], [0, 18], [0, 23], [42, 3], [45, 6], [42, 10], [45, 13], [42, 21], [46, 23], [77, 2], [77, 9], [77, 16], [77, 22]].forEach(p => { tree(...p); usa(p[0] - 1, p[1] - 1, 4, 4); });
-for (let i = 0; i < 420; i++) { const x = Math.floor(rnd(i, 21) * (W - 2)), y = 1 + Math.floor(rnd(i, 43) * (H - 3)); let ok = true; for (let j = y - 1; j < y + 3; j++) for (let k = x - 1; k < x + 3; k++) if (uso[j] && uso[j][k]) ok = false; if (ok) { tree(x, y); usa(x - 1, y - 1, 5, 5); } }
+[[0, 1], [0, 6], [0, 12], [0, 18], [0, 23], [42, 3], [45, 6], [42, 10], [45, 13], [42, 21], [46, 23]].forEach(p => { tree(...p); usa(p[0] - 1, p[1] - 1, 4, 4); });
+for (let i = 0; i < 900; i++) { const x = Math.floor(rnd(i, 21) * (W - 2)), y = 1 + Math.floor(rnd(i, 43) * (H - 3)); let ok = true; for (let j = y - 1; j < y + 3; j++) for (let k = x - 1; k < x + 3; k++) if (uso[j] && uso[j][k]) ok = false; if (ok) { tree(x, y); usa(x - 1, y - 1, 5, 5); } }
 // sala do facilitador: mesa de direção, estante, sofá
 obj(110, 7, 5, 1, (g, w, h) => { shadow(g, w, h); px(g, '#5f3817', 3, h - 8, 5, 7); px(g, '#5f3817', w - 8, h - 8, 5, 7); px(g, '#8f5828', 0, 14, w, 8); px(g, '#f0b94a', 0, 20, w, 1); px(g, '#b9793f', 0, 6, w, 9); px(g, '#d39a5c', 2, 7, w - 4, 2); px(g, '#27314f', 8, 0, 15, 10); px(g, '#46557f', 9, 1, 13, 7); px(g, '#fff', 52, 8, 9, 5); px(g, '#f0b94a', 66, 4, 5, 6); px(g, '#3fae62', 72, 3, 6, 5); }, { up: 6 });
 [111, 113].forEach(x => { obj(x, 10, 1, 1, (g, w, h) => { shadow(g, w, h); px(g, '#8d2f3c', 3, 4, 10, 7); px(g, 'rgba(255,255,255,.18)', 3, 4, 10, 2); px(g, '#232c47', 4, 11, 2, 4); px(g, '#232c47', 10, 11, 2, 4); }, { solid: false, lift: 10 }); });
@@ -177,7 +201,7 @@ obj(3, 6, 1, 2, (g, w, h) => { shadow(g, w, h); px(g, '#7a4a22', 0, 0, w, h - 2)
 // reunião
 obj(15, 5, 4, 2, (g, w, h) => { shadow(g, w, h); px(g, '#8f5828', 2, 6, w - 4, h - 9); px(g, '#c88a4c', 0, 4, w, h - 14); px(g, '#dba063', 3, 5, w - 6, 3); px(g, '#fff', 12, 12, 9, 6); px(g, '#fff', 40, 9, 9, 6); px(g, '#3f6fb5', 28, 12, 5, 5); });
 const fila = (x, n, a, c) => [a, c].flatMap(y => Array.from({ length: n }, (_, i) => [x + i, y]));
-const REUNIAO = { casa: fila(15, 4, 4, 7), visitas: fila(7, 5, 38, 41), mktext: fila(54, 3, 38, 41), vini: fila(109, 4, 20, 23), brain: fila(131, 4, 20, 23) }; REUNIAO.casa.forEach(p => chair(...p, '#3f6fb5')); plant(20, 3); plant(13, 9, '#37b6a2');
+const REUNIAO = { casa: fila(15, 4, 4, 7), visitas: fila(7, 5, 38, 41), mktext: fila(54, 3, 38, 41), vini: fila(109, 4, 20, 23), brain: fila(131, 4, 20, 23), marketing: fila(82, 3, 5, 8), organistas: fila(90, 3, 21, 24), onyx: fila(82, 4, 55, 58), teclasom: fila(127, 4, 49, 52) }; REUNIAO.casa.forEach(p => chair(...p, '#3f6fb5')); plant(20, 3); plant(13, 9, '#37b6a2');
 // estúdio
 obj(27, 6, 1, 1, (g, w, h) => { shadow(g, w, h); px(g, '#12182c', 7, 12, 2, 12); px(g, '#12182c', 3, 20, 2, 6); px(g, '#12182c', 11, 20, 2, 6); px(g, '#2a3350', 3, 4, 11, 9); px(g, '#8fb7ff', 6, 6, 5, 5); px(g, '#e24a4a', 12, 2, 2, 2); }, { up: 12 });
 [24, 30].forEach(x => obj(x, 4, 1, 1, (g, w, h) => { shadow(g, w, h); px(g, '#12182c', 7, 12, 2, h - 14); px(g, '#12182c', 4, h - 4, 8, 2); px(g, '#fff4c9', 2, 2, 12, 11); px(g, '#12182c', 1, 1, 14, 1); px(g, '#12182c', 1, 13, 14, 1); }, { up: 18 }));
@@ -190,7 +214,7 @@ obj(35, 6, 2, 2, (g, w, h) => { shadow(g, w, h); px(g, '#8f5828', 13, 14, 6, 14)
 chair(34, 6, '#e2883b'); chair(37, 7, '#e2883b'); sofa(32, 9, 3, '#2f8f83', '#57b8ab'); plant(40, 3, '#8d2f3c');
 // mesas
 const seats = [
-  { id: 'gestor', n: 'Sala do facilitador Vini', x: 112, y: 6 }, { id: 'recep', n: 'Recepção do Vini', x: 7, y: 4, junta: true, fixa: true }, { id: 'v1', n: 'Vendas 1', x: 22, y: 15 }, { id: 'v2', n: 'Vendas 2', x: 27, y: 15 }, { id: 'v3', n: 'Vendas 3', x: 32, y: 15 }, { id: 'v4', n: 'Vendas 4', x: 37, y: 15 }, { id: 'e1', n: 'Estoque', x: 11, y: 18 },
+  { id: 'gestor', n: 'Sala do facilitador Vini', x: 112, y: 6 }, { id: 'recep', n: 'Recepção do Vini', x: 7, y: 4, junta: true, fixa: true }, { id: 'v1', n: 'Casa da Orquestra 1', x: 22, y: 15 }, { id: 'v2', n: 'Casa da Orquestra 2', x: 27, y: 15 }, { id: 'v3', n: 'Casa da Orquestra 3', x: 32, y: 15 }, { id: 'v4', n: 'Casa da Orquestra 4', x: 37, y: 15 }, { id: 'e1', n: 'Estoque', x: 11, y: 18 },
   { id: 'm1', n: 'Marketing 1', x: 52, y: 17 }, { id: 'm2', n: 'Marketing 2', x: 57, y: 17 }, { id: 'm3', n: 'Marketing 3', x: 62, y: 17 }, { id: 'm4', n: 'Marketing 4', x: 52, y: 22 }, { id: 'm5', n: 'Marketing 5', x: 57, y: 22 },
   { id: 'o1', n: 'Organistas, ponta da mesa', x: 90, y: 10, junta: true, dir: 'right' }, ...[92, 95, 98, 101].flatMap((x, i) => [{ id: 'o' + (i + 2), n: 'Organistas ' + (i + 2), x, y: 9, junta: true }, { id: 'o' + (i + 6), n: 'Organistas ' + (i + 6), x, y: 12, junta: true, dir: 'up' }]), { id: 'f1', n: 'Financeiro 1', x: 64, y: 5 }, { id: 'f2', n: 'Financeiro 2', x: 69, y: 5 }, { id: 'f3', n: 'Financeiro 3', x: 73, y: 5 }, { id: 'd1', n: 'Fundadores 1', x: 52, y: 5 }, { id: 'd2', n: 'Fundadores 2', x: 57, y: 5 },
   { id: 't1', n: 'Teclasom 1', x: 112, y: 46 }, { id: 't2', n: 'Teclasom 2', x: 119, y: 46 }, { id: 'x1', n: 'Onyx 1', x: 88, y: 37 }, { id: 'x2', n: 'Onyx 2', x: 94, y: 37 },
@@ -215,7 +239,7 @@ obj(75, 8, 1, 1, (g, w, h) => { shadow(g, w, h); px(g, '#56638a', 0, 0, 16, h - 
 sofa(70, 24, 3, '#37b6a2', '#6fd0c0'); sofa(99, 6, 3, '#f0b94a', '#ffd98a'); plant(89, 6, '#8d2f3c'); plant(104, 6, '#f0b94a'); plant(89, 15); plant(104, 15, '#16213e'); sofa(50, 9, 2, '#f0b94a', '#ffd98a'); plant(60, 3); plant(60, 8, '#16213e'); plant(62, 3, '#16213e'); plant(62, 8); plant(64, 24, '#f0b94a'); plant(50, 25); plant(75, 14); plant(49, 14, '#37b6a2'); plant(74, 25, '#8d2f3c');
 seats.forEach(s => objs.push({ x: s.x * T, y: s.y * T + (s.dir === 'up' ? 5 : -4), base: s.y * T + (s.dir === 'up' ? 15 : 2), c: (() => { const c = mk(16, 18), g = c.getContext('2d'); px(g, '#27314f', 2, 0, 12, 13); px(g, '#3f4d78', 3, 1, 10, 9); return c; })() }));
 plant(18, 24, '#16213e'); plant(40, 14); plant(19, 14, '#37b6a2'); plant(3, 14);
-obj(15, 21, 1, 2, (g, w, h) => { shadow(g, w, h); px(g, '#f4f6fb', 0, 0, w, h - 3); px(g, '#b5c1da', 0, 15, w, 1); ['#d2f0c0', '#fbe38a', '#f5c0b8'].forEach((c, i) => px(g, c, 2 + (i % 2) * 6, 3 + i * 6, 5, 4)); px(g, '#7585a8', 13, 20, 1, 8); }, { up: 8, kind: 'geladeira' });
+const geladeira = (x, y, kind) => obj(x, y, 1, 2, (g, w, h) => { shadow(g, w, h); px(g, '#f4f6fb', 0, 0, w, h - 3); px(g, '#b5c1da', 0, 15, w, 1); ['#d2f0c0', '#fbe38a', '#f5c0b8'].forEach((c, i) => px(g, c, 2 + (i % 2) * 6, 3 + i * 6, 5, 4)); px(g, '#7585a8', 13, 20, 1, 8); }, { up: 8, kind }); geladeira(15, 21, 'geladeira');
 // peças que se repetem nas áreas novas
 const mesaR = (x, y, w, cor = '#c88a4c') => obj(x, y, w, 2, (g, W2, h) => { shadow(g, W2, h); px(g, shade(cor, .7), 2, 6, W2 - 4, h - 9); px(g, cor, 0, 4, W2, h - 14); px(g, 'rgba(255,255,255,.2)', 3, 5, W2 - 6, 3); for (let i = 0; i < w - 1; i++) px(g, i % 2 ? '#8fb7ff' : '#fff', 10 + i * 17, i % 2 ? 9 : 12, 9, 6); });
 const balcao = (x, y) => obj(x, y, 4, 1, (g, w, h) => { px(g, '#fff', 0, 6, w, 6); px(g, '#8a5a34', 0, 12, w, h - 12); for (let i = 0; i < 4; i++) px(g, '#6f4525', i * T + 2, 14, 12, 8); px(g, '#27314f', 6, 0, 11, 9); px(g, '#e24a4a', 9, 3, 3, 2); px(g, '#f0b94a', 24, 3, 5, 5); px(g, '#37b6a2', 33, 3, 5, 5); px(g, '#e8649a', 50, 1, 8, 6); }, { up: 8 });
@@ -268,6 +292,37 @@ obj(123, 21, 1, 1, (g, w, h) => { shadow(g, w, h); px(g, '#12182c', 7, 12, 2, 12
 mesaR(131, 21, 4, '#f4f6fb'); REUNIAO.brain.forEach((p, i) => chair(...p, ['#e24a4a', '#33508f', '#37b6a2', '#e8649a'][i % 4])); [[128, 25, '#e24a4a'], [130, 26, '#33508f'], [135, 26, '#37b6a2'], [137, 25, '#e8649a']].forEach(p => puff(...p)); plant(128, 17, '#33508f'); plant(137, 17);
 sofa(142, 21, 4, '#f0b94a', '#ffd98a'); redonda(143, 23, '#d8b27a'); [[141, 24, '#e8649a'], [146, 24, '#37b6a2']].forEach(p => puff(...p)); plant(147, 17); plant(139, 26, '#f0b94a'); plant(147, 26);
 plant(107, 41, '#4d1122'); plant(124, 41, '#4d1122'); plant(107, 53, '#d9a441'); plant(124, 53, '#d9a441');
+
+// salas dos setores: mesa de reunião, café e ideias
+mesaR(82, 6, 3); mesaR(90, 22, 3, '#b9793f'); mesaR(82, 56, 4, '#f4b400'); mesaR(127, 50, 4, '#b9793f'); [['marketing', '#f0b94a'], ['organistas', '#f0b94a'], ['onyx', '#f4b400'], ['teclasom', '#d9a441']].forEach(([k, c]) => REUNIAO[k].forEach(p => chair(...p, c)));
+const cafeP = (x, y) => obj(x, y, 2, 1, (g, w, h) => { px(g, '#fff', 0, 6, w, 6); px(g, '#8a5a34', 0, 12, w, h - 12); px(g, '#27314f', 4, 0, 11, 9); px(g, '#e24a4a', 7, 3, 3, 2); px(g, '#f0b94a', 21, 3, 5, 5); }, { up: 8 });
+balcao(80, 13); redonda(82, 15); puff(84, 15, '#e8649a'); puff(81, 16, '#3f6fb5'); plant(86, 13); cafeP(98, 19); redonda(98, 23, '#b9793f'); puff(99, 25, '#f0b94a'); plant(95, 19, '#8d2f3c'); balcao(89, 54); redonda(91, 56); puff(90, 57, '#2a2a33'); puff(93, 56, '#f4b400'); plant(89, 59, '#16161c'); balcao(134, 47); redonda(136, 50, '#b9793f'); puff(135, 51, '#8d2f3c'); puff(138, 50, '#d9a441'); plant(134, 53, '#d9a441'); plant(140, 53, '#4d1122');
+redonda(82, 23, '#f4f6fb'); puff(81, 24, '#e24a4a'); puff(84, 23, '#37b6a2'); puff(83, 25, '#8a5ad6'); plant(86, 26); redonda(102, 22, '#f4f6fb'); puff(101, 24, '#e24a4a'); puff(103, 24, '#37b6a2'); plant(104, 26, '#c22f34'); redonda(99, 56, '#f4f6fb'); puff(98, 57, '#f4b400'); puff(101, 56, '#37b6a2'); puff(100, 58, '#e8649a'); plant(103, 59); redonda(144, 50, '#f4f6fb'); puff(143, 51, '#f0b94a'); puff(146, 50, '#e8649a'); puff(145, 52, '#8fb7ff'); plant(147, 53); plant(142, 53, '#4d1122');
+plant(80, 3); plant(86, 9, '#16213e'); plant(89, 26, '#8d2f3c'); plant(80, 59, '#16161c'); plant(126, 53, '#4d1122'); plant(147, 41); plant(103, 48, '#f4b400');
+geladeira(72, 14, 'mural:marketing'); geladeira(104, 8, 'mural:organistas'); geladeira(85, 38, 'mural:onyx'); geladeira(107, 47, 'mural:teclasom');
+// cantinho da energia: café (anda mais rápido) e energético (corre), em todos os cafés
+const FORCA = { cafe: [1.5, 90], lata: [2, 60] };
+const energia = (x, y) => {
+  obj(x, y, 1, 1, (g, w, h) => { shadow(g, w, h); px(g, '#8a5a34', 0, 15, 16, h - 17); px(g, '#27314f', 2, 0, 12, 15); px(g, '#3f4d78', 3, 1, 10, 4); px(g, '#e24a4a', 4, 2, 2, 2); px(g, '#57c97b', 8, 2, 2, 2); px(g, '#0e1530', 4, 7, 8, 7); px(g, '#fff', 6, 10, 4, 4); px(g, '#6f4525', 6, 10, 4, 1); }, { up: 12, kind: 'energia:cafe' });
+  obj(x + 1, y, 1, 1, (g, w, h) => { shadow(g, w, h); px(g, '#16213e', 1, 0, 14, h - 2); px(g, '#f0d03a', 1, 0, 14, 4); px(g, '#16213e', 7, 0, 3, 2); px(g, '#16213e', 5, 2, 3, 2); px(g, '#8fd8ff', 3, 6, 10, h - 11); ['#57c97b', '#e24a4a', '#f0d03a'].forEach((c, i) => [0, 1].forEach(r => { px(g, c, 4 + i * 3, 8 + r * 8, 2, 5); px(g, '#fff', 4 + i * 3, 8 + r * 8, 2, 1); })); }, { up: 12, kind: 'energia:lata' });
+};
+PONTO_E.forEach(p => energia(...p));
+// almoço: bufê, mesas postas, jogos, bate-papo e descanso
+const ASSENTO = new Map(), PRATO = ['#f0b94a', '#57c97b', '#e24a4a', '#c8742f'];
+const mesaAl = (x, y, w, cor) => { obj(x, y, w, 2, (g, W2, h) => { shadow(g, W2, h); px(g, shade(cor, .65), 2, 8, W2 - 4, h - 11); px(g, cor, 0, 2, W2, h - 10); px(g, 'rgba(255,255,255,.22)', 2, 3, W2 - 4, 2); for (let i = 0; i < w; i += 2) [5, 14].forEach((yy, r) => { px(g, '#fff', 3 + i * T, yy, 11, 6); px(g, PRATO[(i / 2 + r) % 4], 6 + i * T, yy + 1, 5, 3); px(g, '#8fb7ff', 18 + i * T, yy, 4, 5); }); }); for (let i = 0; i < w; i += w > 8 ? 2 : 1) [[y - 1, 'down'], [y + 2, 'up']].forEach(([yy, d], k) => { chair(x + i, yy, ['#e2883b', '#2f8f83', '#8d2f3c', '#3f6fb5'][(i + k) % 4]); ASSENTO.set(x + i + ',' + yy, d); }); };
+[15, 20, 25].forEach(x => { balcao(x, 66); objs[objs.length - 1].kind = 'prato'; }); geladeira(30, 66, 'prato'); mesaAl(16, 71, 24, '#c88a4c'); [77, 83].forEach((y, r) => [15, 22, 29, 36].forEach((x, i) => mesaAl(x, y, 4, (i + r) % 2 ? '#d8b27a' : '#b9793f')));
+plant(13, 66, '#8d2f3c'); plant(46, 66, '#37b6a2'); plant(13, 88); plant(46, 88, '#16213e'); plant(42, 78, '#f0b94a'); plant(13, 75, '#f0b94a');
+const fliper = (x, c, kind) => obj(x, 66, 2, 1, (g, w, h) => { shadow(g, w, h); px(g, c, 4, 0, 24, h - 2); px(g, shade(c, .7), 4, 22, 24, h - 24); px(g, '#0e1530', 7, 5, 18, 13); px(g, '#6ff2ff', 10, 8, 5, 3); px(g, '#f0b94a', 17, 11, 5, 4); px(g, '#fff', 7, 1, 18, 3); px(g, '#e24a4a', 9, 24, 3, 3); px(g, '#f0b94a', 15, 24, 3, 3); px(g, '#57c97b', 20, 24, 3, 3); }, { up: 18, kind });
+fliper(50, '#e8649a', 'jogo:siga'); fliper(54, '#37b6a2', 'jogo:memoria'); fliper(67, '#f0b94a', 'jogo:quatro'); fliper(71, '#8a5ad6', 'jogo:velha');
+const tabul = (x, kind, d) => obj(x, 70, 2, 2, (g, w, h) => { shadow(g, w, h); px(g, '#5f3817', 13, 18, 6, 10); px(g, '#c88a4c', 1, 3, w - 2, 18); d(g); }, { kind });
+tabul(52, 'jogo:velha', g => { px(g, '#f4f6fb', 8, 5, 16, 14); [13, 18].forEach(x => px(g, '#16213e', x, 5, 1, 14)); [9, 14].forEach(y => px(g, '#16213e', 8, y, 16, 1)); px(g, '#e24a4a', 10, 6, 2, 2); px(g, '#3f6fb5', 15, 11, 2, 2); });
+tabul(60, 'jogo:quatro', g => { px(g, '#3f6fb5', 6, 5, 20, 14); for (let i = 0; i < 12; i++) px(g, ['#f0b94a', '#e24a4a', '#dfe6f6'][(i * 7) % 3], 8 + i % 4 * 5, 6 + Math.floor(i / 4) * 4, 3, 3); });
+[[51, 70, 'right'], [54, 71, 'left'], [59, 70, 'right'], [62, 71, 'left']].forEach(([x, y, d]) => { puff(x, y, '#f0b94a'); ASSENTO.set(x + ',' + y, d); });
+obj(69, 71, 6, 3, (g, w, h) => { shadow(g, w, h); px(g, '#16213e', 6, h - 12, 3, 10); px(g, '#16213e', w - 9, h - 12, 3, 10); px(g, '#2f8f4e', 0, 4, w, h - 14); px(g, '#fff', 0, 4, w, 1); px(g, '#fff', 0, h - 11, w, 1); px(g, '#fff', 0, 20, w, 1); px(g, '#e8edf7', w / 2 - 1, 0, 3, h - 10); px(g, '#e24a4a', 12, 12, 7, 6); px(g, '#f0b94a', w - 24, 24, 4, 4); });
+plant(48, 66); plant(80, 66, '#e8649a'); plant(48, 75, '#37b6a2'); plant(80, 75);
+sofa(50, 81, 4, '#e2883b', '#f2a866'); sofa(60, 81, 4, '#8d2f3c', '#b04a58'); redonda(51, 83, '#d8b27a'); redonda(61, 83, '#d8b27a'); [[50, 86, '#f0b94a'], [53, 85, '#e8649a'], [56, 84, '#8fb7ff'], [60, 86, '#57c97b'], [63, 85, '#f0b94a'], [56, 87, '#e24a4a'], [58, 86, '#8a5ad6']].forEach(p => puff(...p)); plant(48, 79); plant(66, 79, '#e8649a'); plant(48, 88, '#f0b94a'); plant(66, 88);
+const rede = (x, y, c, hi) => obj(x, y, 4, 1, (g, w, h) => { px(g, '#7a4a22', 0, 0, 3, h - 2); px(g, '#7a4a22', w - 3, 0, 3, h - 2); shadow(g, w, h); for (let i = 0; i < w - 6; i++) { const q = Math.round(Math.sin(i / (w - 6) * Math.PI) * 11); px(g, i % 8 < 4 ? c : hi, 3 + i, 4 + q, 1, 8); } }, { up: 10 });
+rede(69, 81, '#e8649a', '#fff'); rede(75, 81, '#37b6a2', '#fff'); rede(69, 85, '#f0b94a', '#fff'); rede(75, 85, '#8fb7ff', '#fff'); [[70, 88], [78, 88], [74, 83]].forEach(p => plant(...p)); puff(73, 87, '#8fb7ff');
 
 // ---------- bonequinhos ----------
 function shade(hex, k) { return '#' + [1, 3, 5].map(i => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * k))).toString(16).padStart(2, '0')).join(''); }
@@ -395,8 +450,8 @@ function mascote(k, esq, passo) {
 }
 
 // ---------- caminho ----------
-function path(sx, sy, tx, ty) {
-  const free = (x, y) => x >= 0 && y >= 0 && x < W && y < H && !solid[y][x];
+function path(sx, sy, tx, ty, barra) {
+  const tr = barra && !naPraca(sx, sy), free = (x, y) => x >= 0 && y >= 0 && x < W && y < H && !solid[y][x] && !(tr && dentro(x, y, ...PORTAL));
   if (!free(tx, ty)) { let best = null, d = 99; for (let y = ty - 3; y <= ty + 3; y++) for (let x = tx - 3; x <= tx + 3; x++) if (free(x, y)) { const k = Math.hypot(x - tx, y - ty); if (k < d) { d = k; best = [x, y]; } } if (!best) return []; [tx, ty] = best; }
   const prev = new Map([[sy * W + sx, -1]]), q = [[sx, sy]];
   while (q.length) {
@@ -406,20 +461,23 @@ function path(sx, sy, tx, ty) {
   let k = ty * W + tx; if (!prev.has(k)) return [];
   const out = []; while (k !== -1) { out.unshift([k % W, Math.floor(k / W)]); k = prev.get(k); } return out.slice(1);
 }
-const zoneOf = (x, y) => x < 41 && y >= 3 && y < 10 ? (x < 12 ? '' : x > 12 && x < 21 ? 'reuniao' : x > 21 && x < 31 ? 'gravando' : x > 31 ? 'pausa' : '') : { 'g-reuniao': 'reuniao', 'g-brain': 'reuniao', 'g-cafe': 'pausa', 'g-descanso': 'pausa', 'v-reuniao': 'reuniao', 'k-reuniao': 'reuniao', 'v-cafe': 'pausa' }[lugar(x, y)] || '';
-const ROOMS = [['Recepção do Vini', 7.5, 9.1], ['Facilitador Vini', 112.5, 9.4], ['Tarefas do Vini', 121.5, 10.6], ['Café do Vini', 133.5, 10.4], ['Descanso', 142.5, 10.4], ['Reunião com o Vini', 111, 25.2], ['Treino de oratória', 122.5, 26.4], ['Brainstorm', 133, 25], ['Mural do Vini', 143.5, 19.4], ['Reunião', 17, 9.1], ['Estúdio', 26.5, 9.1], ['Café', 36.5, 9.1], ['Estoque', 7, 20.6], ['Vendas', 29.5, 18.6], ['Palco', 30, 25.6], ['Fundadores', 54.5, 9.1], ['Financeiro', 69, 9.1], ['Marketing', 62, 21.5], ['Casa das Organistas', 97, 14.9],
-  ['Reunião dos visitantes', 9, 43.5], ['Café e pausa', 23.5, 39], ['Ideias', 36, 43.5], ['Visitantes', 27, 51.2], ['Reunião', 56, 43.5], ['Brainstorm', 66, 43.5], ['Métricas', 74, 43], ['Marketing externo', 64.5, 53], ['Onyx', 91, 43.6], ['Teclasom', 116, 49]];
+const naPraca = (x, y) => dentro(x, y, ...PRACA), fimDe = s => /-reuniao$/.test(s) ? 'reuniao' : /-cafe$|^a-/.test(s) ? 'pausa' : '';
+const zoneOf = (x, y) => x < 41 && y >= 3 && y < 10 ? (x < 12 ? '' : x > 12 && x < 21 ? 'reuniao' : x > 21 && x < 31 ? 'gravando' : x > 31 ? 'pausa' : '') : { 'g-reuniao': 'reuniao', 'g-brain': 'reuniao', 'g-cafe': 'pausa', 'g-descanso': 'pausa', 'v-reuniao': 'reuniao', 'k-reuniao': 'reuniao', 'v-cafe': 'pausa' }[lugar(x, y)] || fimDe(lugar(x, y));
+const ROOMS = [['Recepção do Vini', 7.5, 9.1], ['Facilitador Vini', 112.5, 9.4], ['Tarefas do Vini', 121.5, 10.6], ['Café do Vini', 133.5, 10.4], ['Descanso', 142.5, 10.4], ['Reunião com o Vini', 111, 25.2], ['Treino de oratória', 122.5, 26.4], ['Brainstorm', 133, 25], ['Mural do Vini', 143.5, 19.4], ['Reunião', 17, 9.1], ['Estúdio', 26.5, 9.1], ['Café', 36.5, 9.1], ['Estoque', 7, 20.6], ['Casa da Orquestra', 29.5, 18.6], ['Palco', 30, 25.6], ['Fundadores', 54.5, 9.1], ['Financeiro', 69, 9.1], ['Marketing', 62, 21.5], ['Casa das Organistas', 97, 14.9],
+  ['Reunião dos visitantes', 9, 43.5], ['Café e pausa', 23.5, 39], ['Ideias', 36, 43.5], ['Visitantes', 27, 51.2], ['Reunião', 56, 43.5], ['Brainstorm', 66, 43.5], ['Métricas', 74, 43], ['Marketing externo', 64.5, 53], ['Onyx', 91, 43.6], ['Teclasom', 116, 49],
+  ...[['Reunião', 83.5, 9.4], ['Café', 84.5, 18.2], ['Ideias', 85, 26.2], ['Reunião', 91.5, 26.1], ['Café', 97.5, 21.4], ['Ideias', 102.5, 25.7], ['Reunião', 84.5, 59.4], ['Café', 92.8, 58.8], ['Ideias', 100.2, 59.4], ['Reunião', 129.5, 53.3], ['Café', 139.3, 49.2], ['Ideias', 144.6, 53.4]], ['Almoço', 44.9, 75], ['Jogos', 64, 74.6], ['Bate-papo', 57.5, 82], ['Descanso', 74, 79.8]];
 
 // cada lugar tem paredes: quem está do outro lado não ouve
 const dentro = (x, y, a, b2, c, d) => x >= a && y >= b2 && x < a + c && y < b2 + d;
-const area = (x, y) => dentro(x, y, 2, 33, 40, 22) ? 'visitas' : dentro(x, y, 50, 33, 28, 22) ? 'mktext' : dentro(x, y, 84, 33, 14, 13) ? 'onyx' : dentro(x, y, 106, 38, 20, 17) ? 'teclasom' : dentro(x, y, 88, 3, 18, 14) ? 'organistas' : dentro(x, y, 107, 1, 42, 27) ? 'vini' : '';
+const area = (x, y) => dentro(x, y, 2, 33, 40, 22) ? 'visitas' : dentro(x, y, 50, 33, 28, 22) ? 'mktext' : dentro(x, y, 84, 33, 14, 13) ? 'onyx' : dentro(x, y, 106, 38, 20, 17) ? 'teclasom' : dentro(x, y, 88, 3, 18, 14) ? 'organistas' : dentro(x, y, 107, 1, 42, 27) ? 'vini' : naPraca(x, y) ? 'almoco' : dentro(x, y, 88, 17, 18, 11) ? 'organistas' : dentro(x, y, 79, 46, 26, 15) ? 'onyx' : dentro(x, y, 126, 38, 23, 17) ? 'teclasom' : dentro(x, y, 49, 13, 39, 14) || dentro(x, y, 77, 0, 11, 28) ? 'marketing' : '';
+const SALINHA = [['marketing-reuniao', [80, 3, 7, 7]], ['marketing-cafe', [80, 13, 7, 6]], ['marketing-ideias', [80, 22, 7, 5]], ['organistas-reuniao', [89, 19, 5, 8]], ['organistas-cafe', [95, 19, 5, 8]], ['organistas-ideias', [101, 19, 4, 8]], ['onyx-reuniao', [80, 54, 8, 6]], ['onyx-cafe', [89, 54, 7, 6]], ['onyx-ideias', [97, 54, 7, 6]], ['teclasom-reuniao', [126, 47, 7, 7]], ['teclasom-cafe', [134, 47, 7, 7]], ['teclasom-ideias', [142, 47, 6, 7]]];
 function lugar(x, y) {
-  const a = area(x, y); if (a === 'visitas') return y > 44 ? 'v-sala' : x < 17 ? 'v-reuniao' : x < 29 ? 'v-cafe' : 'v-ideias'; if (a === 'mktext') return y > 44 ? 'k-sala' : x < 61 ? 'k-reuniao' : x < 70 ? 'k-ideias' : 'k-metricas'; if (a === 'vini') return y < 11 ? (x < 118 ? 'g-mesa' : x < 127 ? 'g-tarefas' : x < 138 ? 'g-cafe' : 'g-descanso') : y < 14 || x > 113 && x < 118 ? 'g-corredor' : x < 114 ? 'g-reuniao' : x < 128 ? 'g-treino' : x < 139 ? 'g-brain' : 'g-mural'; if (a) return a;
+  const a = area(x, y), sl = SALINHA.find(s => dentro(x, y, ...s[1])); if (sl) return sl[0]; if (a === 'almoco') return x < 47 ? 'a-almoco' : y < 76 ? 'a-jogos' : x < 67 ? 'a-papo' : 'a-descanso'; if (a === 'visitas') return y > 44 ? 'v-sala' : x < 17 ? 'v-reuniao' : x < 29 ? 'v-cafe' : 'v-ideias'; if (a === 'mktext') return y > 44 ? 'k-sala' : x < 61 ? 'k-reuniao' : x < 70 ? 'k-ideias' : 'k-metricas'; if (a === 'vini') return y < 11 ? (x < 118 ? 'g-mesa' : x < 127 ? 'g-tarefas' : x < 138 ? 'g-cafe' : 'g-descanso') : y < 14 || x > 113 && x < 118 ? 'g-corredor' : x < 114 ? 'g-reuniao' : x < 128 ? 'g-treino' : x < 139 ? 'g-brain' : 'g-mural'; if (a) return a;
   return y >= 28 || x > 76 ? 'caminho' : x < 42 ? (y >= 10 ? 'loja' : x < 12 ? 'livre' : x > 12 && x < 21 ? 'reuniao' : x > 21 && x < 31 ? 'estudio' : 'cafe') : x < 49 ? 'jardim' : y < 10 ? (x < 61 ? 'fundadores' : 'financeiro') : 'marketing';
 }
 // devolve o nome da sala de reunião em que a cadeira está, ou vazio
 const sentado = (x, y) => Object.keys(REUNIAO).find(k => REUNIAO[k].some(c => c[0] === x && c[1] === y)) || '';
-const SAIDA = { casa: [16, 9], visitas: [10, 43], mktext: [56, 43], vini: [115, 20], brain: [133, 18] };
+const SAIDA = { casa: [16, 9], visitas: [10, 43], mktext: [56, 43], vini: [115, 20], brain: [133, 18], marketing: [77, 7], organistas: [96, 24], onyx: [86, 50], teclasom: [131, 43] };
 
 // ---------- som ----------
 let ac; const notes = [];
@@ -431,7 +489,7 @@ function party() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i 
 // ---------- cena ----------
 window.Mapa = {
   seats, sprite, tipos: TIPOS, acess: ACESS, mascotes: MASC, mascote, lugar, area, sentado, cadeiras: REUNIAO, saida: SAIDA, tone, W, H,
-  livre: (x, y) => !!solid[y] && solid[y][x] === false, caminho: path,
+  livre: (x, y) => !!solid[y] && solid[y][x] === false, caminho: path, naPraca, energias: PONTO_E,
   start(box, api) {
     const cv = box.querySelector('canvas'), g = cv.getContext('2d'), lay = box.querySelector('.etiquetas');
     // só a área dos visitantes: a porta fica fechada e o resto do mapa não é desenhado
@@ -447,7 +505,7 @@ window.Mapa = {
       const tx = s && Number.isInteger(s.x) && s.x >= 0 && s.x < W ? s.x : seat.x, ty = s && Number.isInteger(s.y) && s.y >= 0 && s.y < H ? s.y : seat.y;
       if (!a) { a = { x: tx, y: ty, dir: seat.dir && tx === seat.x && ty === seat.y ? seat.dir : 'down', way: [], k: '' }; const e = document.createElement('button'); e.className = 'nome'; e.onclick = () => api.open(p.id); lay.append(e); a.e = e; a.k = tx + ',' + ty; act.set(p.id, a); }
       const k = tx + ',' + ty;
-      if (p.id !== api.me() && a.k !== k) { a.k = k; a.way = path(Math.round(a.x), Math.round(a.y), tx, ty); a.vel = a.way.length > 22 ? .3 : .14; if (!a.way.length) { a.x = tx; a.y = ty; } }
+      if (p.id !== api.me() && a.k !== k) { a.k = k; a.way = path(Math.round(a.x), Math.round(a.y), tx, ty); a.vel = a.way.length > 22 ? .3 : a.way.length > 7 ? .22 : .14; if (!a.way.length) { a.x = tx; a.y = ty; } }
       return a;
     }
     function label(p, a) {
@@ -464,7 +522,15 @@ window.Mapa = {
     }
     const ro = new ResizeObserver(size); ro.observe(box); size();
 
-    function goTo(x, y) { const a = act.get(api.me()); if (a) { if (api.saiu && (Math.round(a.x) !== x || Math.round(a.y) !== y)) api.saiu(Math.round(a.x), Math.round(a.y)); a.way = path(Math.round(a.x), Math.round(a.y), x, y); a.vel = a.way.length > 22 ? .3 : .12; const f = a.way[a.way.length - 1]; if (f && api.anda) api.anda(f[0], f[1]); } }
+    // energia: vale por pouco tempo, só para quem bebeu
+    let bebe = null, turbo = null; const frente = o => [[o.bx, o.by + 1], [o.bx, o.by - 1], [o.bx - 1, o.by], [o.bx + 1, o.by]].find(([x, y]) => solid[y] && solid[y][x] === false) || [o.bx, o.by + 1];
+    function energiza(a) {
+      if (turbo && Date.now() > turbo.ate) { turbo = null; if (api.energia) api.energia('', 0); }
+      if (!bebe || !a || a.way.length) return; const [k, o] = bebe; bebe = null; if (Math.hypot(a.x - o.bx, a.y - o.by) > 1.6) return;
+      turbo = { m: FORCA[k][0], ate: Date.now() + FORCA[k][1] * 1000 }; [523, 659, 880].forEach((f, i) => tone(f, i * .08, .25)); if (api.energia) api.energia(k, FORCA[k][1]);
+    }
+    const fora = a => !(api.almoco && api.almoco()) && !naPraca(Math.round(a.x), Math.round(a.y));
+    function goTo(x, y) { bebe = null; const a = act.get(api.me()); if (a && naPraca(x, y) && fora(a)) { if (api.pedeAlmoco) api.pedeAlmoco(); return; } if (a) { if (api.saiu && (Math.round(a.x) !== x || Math.round(a.y) !== y)) api.saiu(Math.round(a.x), Math.round(a.y)); a.way = path(Math.round(a.x), Math.round(a.y), x, y, fora(a)); a.vel = a.way.length > 22 ? .3 : .12; const f = a.way[a.way.length - 1]; if (f && api.anda) api.anda(f[0], f[1]); } }
     function arrive(a) {
       const x = Math.round(a.x), y = Math.round(a.y), me = api.people().find(p => p.id === api.me()); if (!me) return;
       const seat = seats.find(s => s.id === me.desk), zn = seat && seat.x === x && seat.y === y ? 'mesa' : zoneOf(x, y); api.moved(x, y, zn !== zone ? zn : ''); zone = zn;
@@ -477,16 +543,17 @@ window.Mapa = {
         const a = actor(p); a.mv = false;
         if (p.id === api.me() && keys.size && !a.way.length) {
           const k = [...keys].pop(), d = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[k]; a.dir = k;
-          const nx = Math.round(a.x) + d[0], ny = Math.round(a.y) + d[1]; if (solid[ny] && !solid[ny][nx]) { a.way = [[nx, ny]]; a.vel = .13; if (api.anda) api.anda(nx, ny); }
+          const nx = Math.round(a.x) + d[0], ny = Math.round(a.y) + d[1]; if (dentro(nx, ny, ...PORTAL) && fora(a)) { keys.clear(); if (api.pedeAlmoco) api.pedeAlmoco(); } else if (solid[ny] && !solid[ny][nx]) { a.way = [[nx, ny]]; a.vel = .13; if (api.anda) api.anda(nx, ny); }
         }
         if (a.way.length) {
-          const [tx, ty] = a.way[0], dx = tx - a.x, dy = ty - a.y, v = (a.vel || .12) * dt; a.mv = true;
+          const [tx, ty] = a.way[0], dx = tx - a.x, dy = ty - a.y, v = Math.min(.95, (a.vel || .12) * dt * (turbo && p.id === api.me() ? turbo.m : 1)); a.mv = true;
           a.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
-          if (Math.hypot(dx, dy) <= v) { a.x = tx; a.y = ty; a.way.shift(); if (!a.way.length) { if (p.id === api.me()) { if (!keys.size) arrive(a); a.late = keys.size > 0; } const mz = seats.find(s => s.x === tx && s.y === ty); if (mz) a.dir = mz.dir || 'down'; const sl = sentado(tx, ty); if (sl) a.dir = ty === REUNIAO[sl][0][1] ? 'down' : 'up'; } }
+          if (Math.hypot(dx, dy) <= v) { a.x = tx; a.y = ty; a.way.shift(); if (!a.way.length) { if (p.id === api.me()) { if (!keys.size) arrive(a); a.late = keys.size > 0; } const mz = seats.find(s => s.x === tx && s.y === ty); if (mz) a.dir = mz.dir || 'down'; const as = ASSENTO.get(tx + ',' + ty); if (as) a.dir = as; const sl = sentado(tx, ty); if (sl) a.dir = ty === REUNIAO[sl][0][1] ? 'down' : 'up'; } }
           else { a.x += Math.sign(dx) * Math.min(v, Math.abs(dx)); a.y += Math.sign(dy) * Math.min(v, Math.abs(dy)); }
         } else if (a.late && !keys.size) { a.late = false; arrive(a); }
       });
       act.forEach((a, id) => { if (!ppl.some(p => p.id === id)) { a.e.remove(); act.delete(id); } });
+      energiza(me);
       let n2 = null, dd = 2.3; if (me) ppl.forEach(p => { const a = act.get(p.id); if (p.id !== api.me()) { const d = Math.hypot(a.x - me.x, a.y - me.y); if (d < dd) { dd = d; n2 = p.id; } } });
       if (n2 !== near) { near = n2; api.near(near); }
       // câmera
@@ -502,6 +569,7 @@ window.Mapa = {
         const q = api.aura(p.id); if (!q) return; const a = act.get(p.id), r = (q.r || 1.5) * T + (q.fala && !still ? Math.sin(tick / 9) * 1.5 : 0);
         g.beginPath(); g.arc(a.x * T + 8, a.y * T + 10, r, 0, 7); g.fillStyle = q.cor; g.globalAlpha = q.fala ? .34 : .2; g.fill(); g.globalAlpha = q.fala ? 1 : .75; g.lineWidth = q.fala ? 2 : 1; g.strokeStyle = q.cor; if (q.pede) g.setLineDash([4, 3]); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
       });
+      if (turbo && me && !still) for (let i = 0; i < 4; i++) { const q = (tick / 14 + i / 4) % 1; g.globalAlpha = 1 - q; g.fillStyle = i % 2 ? '#fff' : '#f0d03a'; g.fillRect(me.x * T + 1 + i * 4, me.y * T + 14 - q * 18, 2, 3); } g.globalAlpha = 1;
       const list = objs.filter(naTela).map(o => ({ base: o.base, o }));
       ppl.forEach(p => { const a = act.get(p.id); if (!cabe(a.x, a.y)) return; list.push({ base: a.y * T + 14, p, a });
         // o mascote vem atrás da pessoa e para do lado dela
@@ -529,7 +597,7 @@ window.Mapa = {
       const hit = api.people().find(p => { const a = act.get(p.id); return p.id !== api.me() && a && wx > a.x * T - 1 && wx < a.x * T + 17 && wy > a.y * T - 13 && wy < a.y * T + 15; });
       if (hit) return api.open(hit.id); const q = cabe(wx / T, wy / T) && PONTOS.find(([, , x, y, w, h]) => dentro(wx / T, wy / T, x, y, w, h)); if (q && api.ponto) return api.ponto(q[0], q[1]);
       const o = objs.find(o => o.kind && wx > o.x && wx < o.x + o.c.width && wy > o.y && wy < o.y + o.c.height);
-      if (o) { if (o.kind === 'geladeira') return api.geladeira(); play(o); goTo(o.bx + Math.floor(o.bw / 2), o.by + o.bh); return; }
+      if (o) { if (o.kind === 'geladeira') return api.geladeira(); if (o.kind === 'prato') return api.ponto && api.ponto('prato', 'almoco'); const kk = o.kind.split(':'); if (kk[0] === 'energia') { goTo(...frente(o)); bebe = [kk[1], o]; return; } if (kk[1]) return api.ponto && api.ponto(kk[0], kk[1]); play(o); goTo(o.bx + Math.floor(o.bw / 2), o.by + o.bh); return; }
       goTo(Math.floor(wx / T), Math.floor(wy / T));
     };
     const K = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'up', w: 'up', ArrowDown: 'down', s: 'down' };

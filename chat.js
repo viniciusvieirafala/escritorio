@@ -1,12 +1,12 @@
 // Chat da equipe: todos, o departamento de cada um e conversa particular entre duas pessoas.
 // Quem lê cada conversa é decidido no banco; aqui é só a tela. O app.js entrega as funções que ela usa.
-window.fazChat = ({ $, h, S, P, DEP, eu, meuUid, meuDep, chefe, gestor, temLogin, pessoas, cara, cab, toast, nav, ir, hoje, ymd, quando, horaDe, vista, vendoComo }) => {
+window.fazChat = ({ $, h, S, P, DEP, eu, meuUid, meuDep, chefe, gestor, temLogin, pessoas, cara, cab, toast, nav, ir, hoje, ymd, quando, horaDe, vista, vendoComo, noAlmoco }) => {
   const T = window.chatWeb, msgs = new Map(), rasc = {}; let lidos = {}, sala = '', vivo = false, pronto = false, mandando = false;
   const u = () => meuUid(), dm = x => 'dm:' + [u(), x].sort().join(':'), outro = s => s.split(':').slice(1).find(x => x !== u());
   const quem = x => S.people.find(p => p.uid && p.uid === x) || { id: '', name: 'Alguém que saiu', avatar: {} };
   const nomeDep = d => (DEP[d] || { n: d }).n;
-  const nome = s => s === 'todos' ? 'Todos os departamentos' : s.startsWith('dep:') ? 'Equipe: ' + nomeDep(s.slice(4)) : quem(outro(s)).name;
-  const leem = s => s === 'todos' ? 'Toda a equipe da loja lê.' : s.startsWith('dep:') ? (s === 'dep:vendas' ? 'Só a equipe de Vendas lê.' : `Só o departamento e o ${chefe().name} leem.`) : `Só você e ${quem(outro(s)).name} leem.`;
+  const nome = s => s === 'todos' ? 'Toda a empresa' : s === 'almoco' ? 'Papo do almoço' : s.startsWith('dep:') ? 'Equipe: ' + nomeDep(s.slice(4)) : quem(outro(s)).name;
+  const leem = s => s === 'todos' ? 'Todos os setores leem, parceiros também.' : s === 'almoco' ? 'Todos leem. Só escreve quem está no almoço.' : s.startsWith('dep:') ? (s === 'dep:vendas' ? 'Só a equipe da Casa da Orquestra lê.' : `Só o departamento e o ${chefe().name} leem.`) : `Só você e ${quem(outro(s)).name} leem.`;
   const da = s => [...msgs.values()].filter(m => m.sala === s).sort((a, b) => a.ordem - b.ordem);
   const novas = s => da(s).filter(m => m.de !== u() && m.ordem > (lidos[s] || 0)).length;
   const fora = d => !!(DEP[d] || {}).ext, deps = () => gestor() ? Object.keys(DEP).filter(d => d === 'vendas' || pessoas(d).some(p => p.uid)) : [meuDep()];
@@ -28,10 +28,19 @@ window.fazChat = ({ $, h, S, P, DEP, eu, meuUid, meuDep, chefe, gestor, temLogin
   };
   function lista() {
     const meu = meuDep(), l = gente(), a = l.filter(p => p.dep === meu), b = l.filter(p => p.dep !== meu), gr = t => `<i class="c-gr" aria-hidden="true">${t}</i>`;
-    return `<h3>Grupos</h3>${deps().map(d => item('dep:' + d, gr(nomeDep(d)[0]), 'Equipe: ' + nomeDep(d), 'Nenhuma mensagem ainda')).join('')}${!gestor() && fora(meuDep()) ? '' : item('todos', gr('T'), 'Todos os departamentos', 'Nenhuma mensagem ainda')}<h3>Da minha equipe</h3>${a.map(pess).join('') || '<p class="mut">Ninguém mais por aqui.</p>'}<h3>De outros departamentos</h3>${b.map(pess).join('') || '<p class="mut">Ninguém mais por aqui.</p>'}`;
+    const ch = chefe(), topo = gestor() ? '' : `<h3>Direto com o ${h(ch.name)}</h3>${pess(ch)}`, s1 = p => !p.gestor;
+    return `${topo}<h3>Grupos</h3>${item('todos', gr('T'), 'Toda a empresa', 'Nenhuma mensagem ainda')}${deps().map(d => item('dep:' + d, gr(nomeDep(d)[0]), 'Equipe: ' + nomeDep(d), 'Nenhuma mensagem ainda')).join('')}${gestor() || noAlmoco() || sala === 'almoco' ? item('almoco', gr('A'), 'Papo do almoço', 'Conversa livre no intervalo') : ''}<h3>Da minha equipe</h3>${a.filter(s1).map(pess).join('') || '<p class="mut">Ninguém mais por aqui.</p>'}<h3>De outros setores</h3>${b.filter(s1).map(pess).join('') || '<p class="mut">Ninguém mais por aqui.</p>'}`;
   }
   const balao = (m, i, l) => { const eu_ = m.de === u(), junto = i && l[i - 1].de === m.de && new Date(m.em) - new Date(l[i - 1].em) < 3e5; return `<div class="c-m ${eu_ ? 'eu' : ''}">${junto ? '' : `<span class="mut">${eu_ ? 'Você' : h(quem(m.de).name)}, ${hora(m)}</span>`}<p>${h(m.t)}</p>${eu_ ? `<button type="button" class="c-x" data-a="chat-tira" data-id="${h(m.id)}" aria-label="Apagar esta mensagem">Apagar</button>` : ''}</div>`; };
-  const tela = () => `<div class="pag">${cab('Chat', 'Converse com a sua equipe e com os outros departamentos.')}<div id="chat"></div></div>`;
+  // aviso de foco: regra simples, feita no aparelho de quem conversa. Ninguém é avisado e nenhuma mensagem sai daqui
+  const LAZER = /\b(futebol|brasileir[ãa]o|libertadores|novela|netflix|fofoca|balada|cerveja|churrasco|barzinho|rol[êe]|memes?|hor[óo]scopo|signos?|crush|paquera|bbb|tigrinho|loteria|apostas?|zoeira)\b/i, MEIA = 18e5, quieto = {}; let disse = '';
+  function foco(s) {
+    if (s === 'almoco' || noAlmoco() || (quieto[s] || 0) > Date.now()) return ''; const ag = Date.now(), l = da(s).filter(m => ag - new Date(m.em) < MEIA); if (!l.some(m => m.de === u())) return '';
+    if (l.filter(m => LAZER.test(m.t)).length >= 3) return 'A conversa parece ter saído do trabalho. Que tal deixar este assunto para o almoço?';
+    if (l.length >= (s.startsWith('dm:') ? 40 : 60)) return `Já foram ${l.length} mensagens em meia hora. Se o assunto é grande, uma ligação rápida resolve melhor.`;
+    const n = [...msgs.values()].filter(m => m.de === u() && m.sala !== 'almoco' && ymd(new Date(m.em)) === hoje()).length; return n >= 150 ? `Você já mandou ${n} mensagens hoje. Vamos voltar o foco para as tarefas?` : '';
+  }
+  const tela = () => `<div class="pag">${cab('Chat', 'Converse com qualquer pessoa da empresa, sozinho ou em grupo.')}<div id="chat"></div></div>`;
   function pinta() {
     const c = $('#chat'); if (!c) return;
     if (fechado()) { c.className = ''; c.innerHTML = `<p class="vazio">Você está vendo como ${h(P(eu()).name)}. As conversas não aparecem aqui. Volte para ${h(chefe().name)} para usar o seu chat.</p>`; return; }
@@ -41,9 +50,10 @@ window.fazChat = ({ $, h, S, P, DEP, eu, meuUid, meuDep, chefe, gestor, temLogin
     c.className = sala ? 'aberta' : ''; const [li, sa] = c.children, hl = lista(); if (li.dataset.k !== hl) { const r = li.scrollTop; li.dataset.k = hl; li.innerHTML = hl; li.scrollTop = r; }
     if (!sala) { sa.innerHTML = ''; sa.dataset.s = ''; return; }
     if (sa.dataset.s !== sala) {
-      sa.dataset.s = sala; sa.innerHTML = `<header><button type="button" class="b s c-volta" data-a="chat-volta">Voltar</button><div><b>${h(nome(sala))}</b><span class="mut">${h(leem(sala))}</span></div></header><div class="c-fio" tabindex="0" aria-label="Mensagens" aria-live="polite"></div><form id="f-chat"><textarea name="t" rows="2" required maxlength="2000" aria-label="Sua mensagem" placeholder="Escreva sua mensagem"></textarea><button class="b p">Enviar</button></form>`;
+      sa.dataset.s = sala; sa.innerHTML = `<header><button type="button" class="b s c-volta" data-a="chat-volta">Voltar</button><div><b>${h(nome(sala))}</b><span class="mut">${h(leem(sala))}</span></div></header><div class="c-foco" role="status" hidden></div><div class="c-fio" tabindex="0" aria-label="Mensagens" aria-live="polite"></div><form id="f-chat"><textarea name="t" rows="2" required maxlength="2000" aria-label="Sua mensagem" placeholder="Escreva sua mensagem"></textarea><button class="b p">Enviar</button></form>`;
       $('textarea', sa).value = rasc[sala] || '';
     }
+    const av = foco(sala), cf = $('.c-foco', sa); if (cf.dataset.k !== av) { cf.dataset.k = av; cf.hidden = !av; cf.innerHTML = av ? `<p><b>Hora de voltar o foco.</b> ${h(av)}</p><div class="lin"><button type="button" class="b s" data-a="chat-foco">Voltar ao trabalho</button><button type="button" class="b s" data-a="chat-trab">O assunto é de trabalho</button></div>` : ''; if (av && disse !== sala + av) { disse = sala + av; toast('Hora de voltar o foco.'); } }
     const fio = $('.c-fio', sa), l = da(sala), hf = l.map(balao).join('') || `<p class="vazio">${pronto ? 'Escreva a primeira mensagem.' : 'Abrindo a conversa...'}</p>`;
     if (fio.dataset.k !== hf) { const fim_ = !fio.dataset.k || fio.scrollHeight - fio.scrollTop - fio.clientHeight < 80; fio.dataset.k = hf; fio.innerHTML = hf; if (fim_) fio.scrollTop = fio.scrollHeight; }
     marca();
@@ -51,11 +61,11 @@ window.fazChat = ({ $, h, S, P, DEP, eu, meuUid, meuDep, chefe, gestor, temLogin
   async function abreSala(s) { sala = s; if (vista() !== 'chat') ir('chat'); else pinta(); const f = $('#f-chat textarea'); if (f && innerWidth > 760) f.focus(); try { (await T.le(s)).forEach(poe); if (sala === s) { pinta(); const x = $('.c-fio'); if (x) x.scrollTop = x.scrollHeight; } } catch (e) { } }
   async function envia(f) {
     const t = f.t.value.trim(), s = sala; if (!t || mandando || fechado()) return; mandando = true; const b = $('button', f); b.disabled = true;
-    try { poe(await T.poe(s, t)); rasc[s] = ''; if (sala === s) f.t.value = ''; const x = $('.c-fio'); if (x) x.scrollTop = x.scrollHeight; muda(); } catch (e) { toast(/muitas/.test(e.message) ? 'Muitas mensagens seguidas. Espere um minuto.' : 'A mensagem não foi. Veja a internet e tente de novo.'); }
+    try { poe(await T.poe(s, t)); rasc[s] = ''; if (sala === s) f.t.value = ''; const x = $('.c-fio'); if (x) x.scrollTop = x.scrollHeight; muda(); } catch (e) { toast(/fora do almoco/.test(e.message) ? 'O papo do almoço só abre para escrever durante o seu almoço.' : /muitas/.test(e.message) ? 'Muitas mensagens seguidas. Espere um minuto.' : 'A mensagem não foi. Veja a internet e tente de novo.'); }
     mandando = false; b.disabled = false; if (sala === s && innerWidth > 760) f.t.focus();
   }
   document.addEventListener('input', e => { if (e.target.form && e.target.form.id === 'f-chat') rasc[sala] = e.target.value; });
   document.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && innerWidth > 760 && e.target.form && e.target.form.id === 'f-chat') { e.preventDefault(); envia(e.target.form); } });
   return { liga, tela, pinta, total, envia, tem: () => !!T, pessoa: i => { const p = P(i); if (!p.uid) return toast(p.name + ' ainda não entrou no sistema.'); abreSala(dm(p.uid)); },
-    acoes: { 'chat-abre': b => abreSala(b.dataset.s), 'chat-volta': () => { sala = ''; pinta(); }, 'chat-tira': async b => { if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Apagar mesmo?'; return; } try { await T.tira(b.dataset.id); msgs.delete(b.dataset.id); muda(); } catch (e) { toast('Não apagou. Tente de novo.'); } } } };
+    abreSala, acoes: { 'chat-foco': () => { quieto[sala] = Date.now() + MEIA; ir('meu-dia'); }, 'chat-trab': () => { quieto[sala] = Date.now() + 36e5; pinta(); }, 'chat-abre': b => abreSala(b.dataset.s), 'chat-volta': () => { sala = ''; pinta(); }, 'chat-tira': async b => { if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Apagar mesmo?'; return; } try { await T.tira(b.dataset.id); msgs.delete(b.dataset.id); muda(); } catch (e) { toast('Não apagou. Tente de novo.'); } } } };
 };
