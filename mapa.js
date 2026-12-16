@@ -1,6 +1,6 @@
 // Escritório em pixel art: mapa, móveis, bonequinhos e movimento.
 (() => {
-const T = 16, W = 150, H = 92;
+const T = 16, W = 216, H = 92;
 const solid = Array.from({ length: H }, () => Array(W).fill(false));
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const px = (c, col, x, y, w = 1, h = 1) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
@@ -33,7 +33,7 @@ function tiles(x0, y0, w, h, a, l) {
 }
 // jardim
 px(b, '#8fd07a', 0, 0, W * T, H * T);
-for (let i = 0; i < 6400; i++) { const x = Math.floor(rnd(i, 1) * W * T), y = Math.floor(rnd(i, 2) * H * T); px(b, i % 3 ? '#7cc169' : '#a6de90', x, y, 2, 1); }
+for (let i = 0; i < 9200; i++) { const x = Math.floor(rnd(i, 1) * W * T), y = Math.floor(rnd(i, 2) * H * T); px(b, i % 3 ? '#7cc169' : '#a6de90', x, y, 2, 1); }
 wood(3, 13, 38, 14, '#e9c48d', '#d6ab70', '#f0cf9d');           // salão
 carpet(3, 3, 9, 10, '#33508f', '#2e4984');                      // sala do gestor
 carpet(13, 3, 8, 10, '#7f95b8', '#788eb2');                     // reunião
@@ -49,7 +49,8 @@ carpet(62, 3, 14, 10, '#4d8a78', '#478270');                     // financeiro
 carpet(50, 16, 25, 10, '#3f6fb5', '#3b69ad', '#f0b94a');         // marketing
 carpet(20, 20, 20, 6, '#8d2f3c', '#872c39', '#f0b94a');         // palco dos instrumentos
 
-function cap(x, y, w, h) { px(b, '#1c294c', x * T, y * T, w * T, h * T); px(b, '#33457a', x * T, y * T, w * T, 2); block(x, y, w, h); }
+let PAREDE = ['#1c294c', '#33457a'];
+function cap(x, y, w, h) { px(b, PAREDE[0], x * T, y * T, w * T, h * T); px(b, PAREDE[1], x * T, y * T, w * T, 2); block(x, y, w, h); }
 function face(x, y, w, col, dark) {
   px(b, col, x * T, y * T, w * T, 2 * T); px(b, dark, x * T, (y + 2) * T - 5, w * T, 5);
   px(b, 'rgba(255,255,255,.14)', x * T, y * T, w * T, 2); px(b, 'rgba(16,24,48,.22)', x * T, (y + 2) * T, w * T, 4); block(x, y, w, 2);
@@ -77,7 +78,7 @@ const uso = Array.from({ length: H }, () => Array(W).fill(false)), usa = (x, y, 
 const abre = (x, y, w, h) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) solid[j][i] = false; };
 usa(0, 0, 77, 28);
 function via(x, y, w, h) { px(b, '#e6d6b0', x * T, y * T, w * T, h * T); for (let i = 0; i < w * h * 1.4; i++) px(b, '#cdb98c', x * T + rnd(i, x + y) * (w * T - 8), y * T + rnd(i, x * 3 + y) * (h * T - 3), 6, 2); abre(x, y, w, h); usa(x, y, w, h); }
-via(28, 28, 3, 1); via(28, 29, 89, 2); via(44, 19, 2, 10); via(44, 31, 2, 21); via(42, 50, 8, 2); via(96, 17, 2, 12); via(90, 31, 2, 2); via(115, 31, 2, 7);
+via(28, 28, 3, 1); via(28, 29, 89, 2); via(44, 19, 2, 10); via(44, 31, 2, 21); via(42, 50, 8, 2); via(117, 29, 35, 2); via(150, 31, 2, 19); via(150, 48, 64, 5); via(90, 31, 2, 2); via(115, 31, 2, 7);
 [29, 30].forEach(x => { solid[27][x] = false; });
 // prédios novos: teto, parede do fundo com rodapé e chão livre por dentro
 function predio(x, y, w, h, wall, dark) { usa(x, y, w, h); block(x, y, w, h); abre(x + 1, y + 3, w - 2, h - 4); cap(x, y, w, 1); cap(x, y, 1, h); cap(x + w - 1, y, 1, h); cap(x, y + h - 1, w, 1); face(x + 1, y + 1, w - 2, wall, dark); }
@@ -94,9 +95,6 @@ predio(50, 33, 28, 22, '#cfd6f5', '#4a5cc4'); deita(51, 77, 45, [58, 65, 73], '#
 wood(85, 36, 12, 9, '#f2d27a', '#d9b44f', '#f8e09a'); carpet(87, 40, 8, 4, '#2a2a33', '#25252d', '#f4b400'); predio(84, 33, 14, 13, '#f4b400', '#8a6200'); porta(90, 33, 2, 3, '#f2d27a');
 // loja de órgãos e teclados (vinho, a mais distante)
 wood(107, 41, 18, 13, '#d9b8a0', '#bf9a81', '#e5c9b5'); carpet(109, 43, 14, 9, '#6e1f35', '#661b30', '#d9a441'); predio(106, 38, 20, 17, '#8c2f48', '#4d1122'); porta(115, 38, 2, 3, '#d9b8a0');
-// casa das organistas, num prédio só dela, toda vermelha
-wood(89, 6, 16, 10, '#f3cdbf', '#dba897', '#f9dcd1'); carpet(89, 8, 16, 6, '#c22f34', '#b7292f', '#f0b94a'); predio(88, 3, 18, 14, '#e0403f', '#8f1620');
-[[88, 3, 18, 1], [88, 3, 1, 14], [105, 3, 1, 14], [88, 16, 18, 1]].forEach(([x, y, w, h]) => { px(b, '#a81c26', x * T, y * T, w * T, h * T); px(b, '#d8484c', x * T, y * T, w * T, 2); }); porta(96, 16, 2, 1, '#f3cdbf');
 // ambiente do facilitador, num prédio só dele: em cima mesa, tarefas, café e descanso; um corredor no meio; embaixo reunião, treino, brainstorm e mural
 wood(108, 4, 40, 23, '#dcbc8c', '#c6a473', '#e8cfa5'); carpet(109, 5, 8, 6, '#33508f', '#2e4984', '#f0b94a'); carpet(118, 5, 7, 6, '#2f8f83', '#2b857a', '#f0b94a'); tiles(127, 4, 10, 7, '#f3ead9', '#e2d3b8'); carpet(138, 4, 10, 7, '#5f9a6a', '#589163'); carpet(108, 11, 40, 3, '#33508f', '#2e4984', '#f0b94a');
 carpet(108, 17, 6, 10, '#7f95b8', '#788eb2'); carpet(118, 17, 9, 10, '#8d2f3c', '#872c39'); carpet(128, 17, 10, 10, '#e3b04a', '#dca640'); carpet(139, 17, 9, 10, '#6f5aa8', '#6853a0'); carpet(115, 14, 2, 13, '#33508f', '#2e4984');
@@ -110,23 +108,29 @@ px(b, '#e9c48d', 29 * T, 27 * T, 2 * T, T); px(b, '#9fd8ea', 28 * T + 3, 27 * T 
 // Marketing: três salas em pé, à direita da sala deles
 tiles(77, 3, 2, 24, '#e6edf8', '#cbd6ea'); carpet(80, 3, 7, 7, '#3f6fb5', '#3b69ad', '#f0b94a'); tiles(80, 13, 7, 6, '#f3ece1', '#dfd4c4'); carpet(80, 22, 7, 5, '#e3b04a', '#dca640');
 predio(76, 0, 12, 28, '#dfe8f7', '#3f6fb5'); cap(79, 3, 1, 24); deita(80, 87, 10, [], '#f2c36b', '#a86f34'); deita(80, 87, 19, [], '#fbeecb', '#b98a35'); porta(76, 18, 1, 2, '#3f6fb5', 1); [6, 15, 23].forEach(y => porta(79, y, 1, 2, '#e6edf8', 1));
-// Casa das Organistas: embaixo, com o café no corredor da entrada
-carpet(89, 19, 5, 8, '#c22f34', '#b7292f', '#f0b94a'); tiles(95, 19, 5, 8, '#fbe9e2', '#ecc9bd'); carpet(101, 19, 4, 8, '#e3b04a', '#dca640');
-predio(88, 16, 18, 12, '#e0403f', '#8f1620'); cap(94, 16, 1, 12); cap(100, 16, 1, 12); [[88, 16, 18, 1], [88, 16, 1, 12], [105, 16, 1, 12], [88, 27, 18, 1], [94, 16, 1, 12], [100, 16, 1, 12]].forEach(([x, y, w, h]) => { px(b, '#a81c26', x * T, y * T, w * T, h * T); px(b, '#d8484c', x * T, y * T, w * T, 2); });
-porta(96, 16, 2, 3, '#f3cdbf'); porta(96, 27, 2, 1, '#fbe9e2'); porta(94, 22, 1, 2, '#c22f34', 1); porta(100, 22, 1, 2, '#e3b04a', 1);
 // Onix: atrás da loja
 wood(80, 48, 24, 3, '#f2d27a', '#d9b44f', '#f8e09a'); carpet(80, 54, 8, 6, '#2a2a33', '#25252d', '#f4b400'); tiles(89, 54, 7, 6, '#f3ece1', '#dfd4c4'); carpet(97, 54, 7, 6, '#e07a4f', '#d67147');
 predio(79, 45, 26, 16, '#f4b400', '#8a6200'); deita(80, 104, 51, [86, 94, 102], '#f7c93a', '#8a6200', '#f2d27a'); cap(88, 51, 1, 9); cap(96, 51, 1, 9); porta(90, 45, 2, 3, '#f2d27a');
 // Teclasom: ao lado da loja
 wood(126, 41, 22, 3, '#d9b8a0', '#bf9a81', '#e5c9b5'); carpet(126, 47, 7, 7, '#6e1f35', '#661b30', '#d9a441'); tiles(134, 47, 7, 7, '#f3ece1', '#dfd4c4'); carpet(142, 47, 6, 7, '#4d8a78', '#478270');
 predio(125, 38, 24, 17, '#8c2f48', '#4d1122'); deita(126, 148, 44, [131, 139, 146], '#a8475f', '#4d1122', '#d9b8a0'); cap(133, 44, 1, 10); cap(141, 44, 1, 10); porta(125, 42, 1, 2, '#d9b8a0', 1);
+// ---------- Casa das Organistas: a maior loja, num terreno só dela, com fachada e praça na frente ----------
+PAREDE = ['#a81c26', '#d8484c'];
+wood(157, 4, 56, 40, '#f3cdbf', '#dba897', '#f9dcd1'); carpet(157, 4, 12, 11, '#c22f34', '#b7292f', '#f0b94a'); tiles(170, 4, 12, 11, '#fbe9e2', '#ecc9bd'); carpet(183, 4, 12, 11, '#e3b04a', '#dca640'); carpet(196, 4, 17, 11, '#5a1626', '#531322', '#f0b94a');
+carpet(159, 19, 24, 11, '#c22f34', '#b7292f', '#f0b94a'); carpet(187, 19, 25, 24, '#4a1520', '#43121c', '#f0b94a'); carpet(158, 36, 8, 7, '#e3b04a', '#dca640', '#a81c26'); carpet(176, 36, 8, 7, '#e3b04a', '#dca640', '#a81c26');
+predio(156, 1, 58, 44, '#e0403f', '#8f1620'); [169, 182, 195].forEach(x => cap(x, 1, 1, 14)); deita(157, 213, 15, [162, 175, 188, 203], '#e0403f', '#8f1620', '#f3cdbf'); cap(185, 15, 1, 29); deita(157, 185, 31, [159, 181], '#e0403f', '#8f1620', '#f3cdbf');
+porta(185, 23, 1, 3, '#f3cdbf', 1); porta(185, 37, 1, 3, '#f3cdbf', 1); PAREDE = ['#1c294c', '#33457a'];
+px(b, '#b07a41', 199 * T, 4 * T, 11 * T, 4 * T); for (let i = 0; i < 8; i++) px(b, '#c88a4c', 199 * T, 4 * T + i * 8, 11 * T, 6); px(b, '#f0b94a', 199 * T, 8 * T - 3, 11 * T, 3);
+// fachada
+usa(156, 45, 58, 3); block(156, 45, 58, 3); px(b, '#c22f34', 156 * T, 45 * T, 58 * T, 48); px(b, '#e0403f', 156 * T, 45 * T, 58 * T, 4); px(b, '#8f1620', 156 * T, 48 * T - 7, 58 * T, 7); for (let i = 0; i < 116; i++) px(b, i % 2 ? '#fff' : '#f0b94a', 156 * T + i * 8, 45 * T + 4, 8, 4);
+porta(169, 44, 3, 4, '#f3cdbf'); carpet(169, 37, 3, 16, '#c22f34', '#b7292f', '#f0b94a'); [167, 172].forEach(x => { px(b, '#8f1620', x * T + 2, 45 * T + 10, 28, 31); px(b, '#a9e0f0', x * T + 4, 45 * T + 12, 24, 27); px(b, '#d8f4fa', x * T + 6, 45 * T + 14, 6, 20); });
 // ---------- almoço: prédio grande, longe dos setores ----------
-const PONTO_E = [[84, 13], [95, 25], [94, 59], [137, 53], [25, 36], [134, 4], [38, 3], [33, 66]], PRACA = [12, 63, 70, 27], PORTAL = [44, 63, 2, 3];
+const PONTO_E = [[84, 13], [180, 4], [94, 59], [137, 53], [25, 36], [134, 4], [38, 3], [33, 66]], PRACA = [12, 63, 70, 27], PORTAL = [44, 63, 2, 3];
 via(44, 52, 2, 11); via(46, 61, 62, 2); via(108, 61, 15, 9); wood(13, 66, 34, 23, '#eccb96', '#d4ad73', '#f4d9ab'); tiles(13, 66, 34, 3, '#f3ece1', '#dfd4c4'); carpet(48, 66, 33, 10, '#4b4260', '#463d5a', '#6ff2ff'); carpet(48, 79, 19, 10, '#2f8f83', '#2b857a', '#f0b94a'); carpet(68, 79, 13, 10, '#33508f', '#2e4984');
 predio(...PRACA, '#f2c36b', '#a86f34'); cap(47, 66, 1, 23); deita(48, 81, 76, [56], '#d3e8df', '#3f7362', '#4b4260'); cap(67, 76, 1, 13); porta(...PORTAL, '#eccb96'); porta(47, 70, 1, 2, '#4b4260', 1); porta(47, 83, 1, 2, '#2f8f83', 1); porta(67, 83, 1, 2, '#33508f', 1);
 
 function windowAt(x, y, w) { px(b, '#1c294c', x * T, y * T + 5, w * T, 20); for (let i = 0; i < w; i++) { px(b, '#a9e0f0', x * T + i * T + 2, y * T + 7, 12, 16); px(b, '#d8f4fa', x * T + i * T + 3, y * T + 8, 4, 8); } }
-windowAt(8, 1, 3); windowAt(109, 2, 3); windowAt(113, 2, 3); windowAt(131, 2, 3); windowAt(139, 2, 3); windowAt(144, 2, 3); windowAt(19, 34, 3); windowAt(24, 34, 3); windowAt(51, 34, 2); windowAt(90, 4, 3); windowAt(101, 4, 3); windowAt(108, 39, 3); windowAt(120, 39, 3); windowAt(34, 1, 2); windowAt(38, 1, 2); windowAt(50, 1, 3); windowAt(57, 1, 3); windowAt(64, 1, 3); windowAt(71, 1, 3); windowAt(28, 64, 3); windowAt(33, 64, 3); windowAt(38, 64, 3); windowAt(49, 64, 3); windowAt(75, 64, 4); windowAt(70, 77, 4); windowAt(76, 77, 3);
+windowAt(8, 1, 3); windowAt(109, 2, 3); windowAt(113, 2, 3); windowAt(131, 2, 3); windowAt(139, 2, 3); windowAt(144, 2, 3); windowAt(19, 34, 3); windowAt(24, 34, 3); windowAt(51, 34, 2); windowAt(175, 2, 3); windowAt(197, 2, 2); windowAt(210, 2, 2); windowAt(178, 16, 4); windowAt(191, 16, 3); windowAt(207, 16, 4); windowAt(158, 45.5, 3); windowAt(162, 45.5, 3); windowAt(205, 45.5, 3); windowAt(209, 45.5, 3); windowAt(108, 39, 3); windowAt(120, 39, 3); windowAt(34, 1, 2); windowAt(38, 1, 2); windowAt(50, 1, 3); windowAt(57, 1, 3); windowAt(64, 1, 3); windowAt(71, 1, 3); windowAt(28, 64, 3); windowAt(33, 64, 3); windowAt(38, 64, 3); windowAt(49, 64, 3); windowAt(75, 64, 4); windowAt(70, 77, 4); windowAt(76, 77, 3);
 // quadro do gestor e quadro branco da reunião
 px(b, '#8a6a3f', 4 * T, T + 6, 40, 20); px(b, '#16213e', 4 * T + 2, T + 8, 36, 16); px(b, '#f0b94a', 4 * T + 8, T + 12, 24, 2); px(b, '#fff', 4 * T + 8, T + 17, 16, 2);
 px(b, '#6d7a99', 14 * T, T + 4, 96, 23); px(b, '#fff', 14 * T + 2, T + 6, 92, 19); px(b, '#d9534f', 14 * T + 8, T + 10, 22, 2); px(b, '#3f6fb5', 14 * T + 8, T + 15, 34, 2); px(b, '#3c9a63', 14 * T + 8, T + 20, 14, 2);
@@ -151,7 +155,7 @@ function quadro(tipo, area, x, y, w) {
 quadro('lousa', 'visitas', 6, 34, 7); quadro('ideias', 'visitas', 32, 34, 7); quadro('mural', 'visitas', 25, 46, 8);
 quadro('lousa', 'mktext', 54, 34, 6); quadro('ideias', 'mktext', 63, 34, 6); quadro('metricas', 'mktext', 72, 34, 4); quadro('mural', 'mktext', 52, 46, 5); quadro('criativos', 'mktext', 60, 46, 5);
 quadro('tarefas', 'vini', 118, 2, 7); quadro('treino', 'vini', 119, 15, 6); quadro('lousa', 'brain', 132, 15, 5); quadro('mural', 'vini', 141, 15, 6); quadro('mural', 'onyx', 86, 34, 3); quadro('mural', 'teclasom', 112, 39, 3);
-quadro('lousa', 'vini', 108, 15, 5); quadro('lousa', 'marketing', 81, 1, 5); quadro('ideias', 'marketing', 81, 20, 5); quadro('lousa', 'organistas', 89, 17, 5); quadro('ideias', 'organistas', 101, 17, 4); quadro('lousa', 'onyx', 80, 52, 5); quadro('ideias', 'onyx', 97, 52, 5); quadro('lousa', 'teclasom', 126, 45, 5); quadro('ideias', 'teclasom', 142, 45, 4);
+quadro('lousa', 'vini', 108, 15, 5); quadro('lousa', 'marketing', 81, 1, 5); quadro('ideias', 'marketing', 81, 20, 5); quadro('lousa', 'organistas', 159, 2, 8); quadro('ideias', 'organistas', 185, 2, 8); quadro('mural', 'organistas', 165, 16, 8); quadro('lousa', 'onyx', 80, 52, 5); quadro('ideias', 'onyx', 97, 52, 5); quadro('lousa', 'teclasom', 126, 45, 5); quadro('ideias', 'teclasom', 142, 45, 4);
 quadro('prato', 'almoco', 16, 64, 9); quadro('jogos', 'almoco', 58, 64, 8); quadro('papo', 'almoco', 59, 77, 6);
 // instrumentos na parede
 function guitar(x, y, col, hi) { px(b, '#5b3a1e', x + 4, y, 2, 12); px(b, '#2b1c10', x + 3, y, 4, 3); px(b, col, x + 1, y + 11, 8, 5); px(b, col, x, y + 15, 10, 7); px(b, hi, x + 1, y + 16, 2, 5); px(b, '#1b120a', x + 4, y + 15, 2, 2); }
@@ -186,7 +190,7 @@ function chair(x, y, c = '#3a4564') { obj(x, y, 1, 1, (g, w, h) => { shadow(g, w
 function sofa(x, y, w, c, hi) { obj(x, y, w, 1, (g, W2, h) => { shadow(g, W2, h); px(g, c, 0, 2, W2, h - 4); px(g, hi, 2, 2, W2 - 4, 6); for (let i = 0; i < w; i++) px(g, hi, 4 + i * T, 11, 11, 6); px(g, c, 0, 8, 3, h - 10); px(g, c, W2 - 3, 8, 3, h - 10); }, { up: 6 }); }
 
 [[0, 1], [0, 6], [0, 12], [0, 18], [0, 23], [42, 3], [45, 6], [42, 10], [45, 13], [42, 21], [46, 23]].forEach(p => { tree(...p); usa(p[0] - 1, p[1] - 1, 4, 4); });
-for (let i = 0; i < 900; i++) { const x = Math.floor(rnd(i, 21) * (W - 2)), y = 1 + Math.floor(rnd(i, 43) * (H - 3)); let ok = true; for (let j = y - 1; j < y + 3; j++) for (let k = x - 1; k < x + 3; k++) if (uso[j] && uso[j][k]) ok = false; if (ok) { tree(x, y); usa(x - 1, y - 1, 5, 5); } }
+for (let i = 0; i < 1400; i++) { const x = Math.floor(rnd(i, 21) * (W - 2)), y = 1 + Math.floor(rnd(i, 43) * (H - 3)); let ok = true; for (let j = y - 1; j < y + 3; j++) for (let k = x - 1; k < x + 3; k++) if (uso[j] && uso[j][k]) ok = false; if (ok) { tree(x, y); usa(x - 1, y - 1, 5, 5); } }
 // sala do facilitador: mesa de direção, estante, sofá
 obj(110, 7, 5, 1, (g, w, h) => { shadow(g, w, h); px(g, '#5f3817', 3, h - 8, 5, 7); px(g, '#5f3817', w - 8, h - 8, 5, 7); px(g, '#8f5828', 0, 14, w, 8); px(g, '#f0b94a', 0, 20, w, 1); px(g, '#b9793f', 0, 6, w, 9); px(g, '#d39a5c', 2, 7, w - 4, 2); px(g, '#27314f', 8, 0, 15, 10); px(g, '#46557f', 9, 1, 13, 7); px(g, '#fff', 52, 8, 9, 5); px(g, '#f0b94a', 66, 4, 5, 6); px(g, '#3fae62', 72, 3, 6, 5); }, { up: 6 });
 [111, 113].forEach(x => { obj(x, 10, 1, 1, (g, w, h) => { shadow(g, w, h); px(g, '#8d2f3c', 3, 4, 10, 7); px(g, 'rgba(255,255,255,.18)', 3, 4, 10, 2); px(g, '#232c47', 4, 11, 2, 4); px(g, '#232c47', 10, 11, 2, 4); }, { solid: false, lift: 10 }); });
@@ -201,7 +205,7 @@ obj(3, 6, 1, 2, (g, w, h) => { shadow(g, w, h); px(g, '#7a4a22', 0, 0, w, h - 2)
 // reunião
 obj(15, 5, 4, 2, (g, w, h) => { shadow(g, w, h); px(g, '#8f5828', 2, 6, w - 4, h - 9); px(g, '#c88a4c', 0, 4, w, h - 14); px(g, '#dba063', 3, 5, w - 6, 3); px(g, '#fff', 12, 12, 9, 6); px(g, '#fff', 40, 9, 9, 6); px(g, '#3f6fb5', 28, 12, 5, 5); });
 const fila = (x, n, a, c) => [a, c].flatMap(y => Array.from({ length: n }, (_, i) => [x + i, y]));
-const REUNIAO = { casa: fila(15, 4, 4, 7), visitas: fila(7, 5, 38, 41), mktext: fila(54, 3, 38, 41), vini: fila(109, 4, 20, 23), brain: fila(131, 4, 20, 23), marketing: fila(82, 3, 5, 8), organistas: fila(90, 3, 21, 24), onyx: fila(82, 4, 55, 58), teclasom: fila(127, 4, 49, 52) }; REUNIAO.casa.forEach(p => chair(...p, '#3f6fb5')); plant(20, 3); plant(13, 9, '#37b6a2');
+const REUNIAO = { casa: fila(15, 4, 4, 7), visitas: fila(7, 5, 38, 41), mktext: fila(54, 3, 38, 41), vini: fila(109, 4, 20, 23), brain: fila(131, 4, 20, 23), marketing: fila(82, 3, 5, 8), organistas: fila(161, 5, 7, 10), onyx: fila(82, 4, 55, 58), teclasom: fila(127, 4, 49, 52) }; REUNIAO.casa.forEach(p => chair(...p, '#3f6fb5')); plant(20, 3); plant(13, 9, '#37b6a2');
 // estúdio
 obj(27, 6, 1, 1, (g, w, h) => { shadow(g, w, h); px(g, '#12182c', 7, 12, 2, 12); px(g, '#12182c', 3, 20, 2, 6); px(g, '#12182c', 11, 20, 2, 6); px(g, '#2a3350', 3, 4, 11, 9); px(g, '#8fb7ff', 6, 6, 5, 5); px(g, '#e24a4a', 12, 2, 2, 2); }, { up: 12 });
 [24, 30].forEach(x => obj(x, 4, 1, 1, (g, w, h) => { shadow(g, w, h); px(g, '#12182c', 7, 12, 2, h - 14); px(g, '#12182c', 4, h - 4, 8, 2); px(g, '#fff4c9', 2, 2, 12, 11); px(g, '#12182c', 1, 1, 14, 1); px(g, '#12182c', 1, 13, 14, 1); }, { up: 18 }));
@@ -216,15 +220,15 @@ chair(34, 6, '#e2883b'); chair(37, 7, '#e2883b'); sofa(32, 9, 3, '#2f8f83', '#57
 const seats = [
   { id: 'gestor', n: 'Sala do facilitador Vini', x: 112, y: 6 }, { id: 'recep', n: 'Recepção do Vini', x: 7, y: 4, junta: true, fixa: true }, { id: 'v1', n: 'Casa da Orquestra 1', x: 22, y: 15 }, { id: 'v2', n: 'Casa da Orquestra 2', x: 27, y: 15 }, { id: 'v3', n: 'Casa da Orquestra 3', x: 32, y: 15 }, { id: 'v4', n: 'Casa da Orquestra 4', x: 37, y: 15 }, { id: 'e1', n: 'Estoque', x: 11, y: 18 },
   { id: 'm1', n: 'Marketing 1', x: 52, y: 17 }, { id: 'm2', n: 'Marketing 2', x: 57, y: 17 }, { id: 'm3', n: 'Marketing 3', x: 62, y: 17 }, { id: 'm4', n: 'Marketing 4', x: 52, y: 22 }, { id: 'm5', n: 'Marketing 5', x: 57, y: 22 },
-  { id: 'o1', n: 'Organistas, ponta da mesa', x: 90, y: 10, junta: true, dir: 'right' }, ...[92, 95, 98, 101].flatMap((x, i) => [{ id: 'o' + (i + 2), n: 'Organistas ' + (i + 2), x, y: 9, junta: true }, { id: 'o' + (i + 6), n: 'Organistas ' + (i + 6), x, y: 12, junta: true, dir: 'up' }]), { id: 'f1', n: 'Financeiro 1', x: 64, y: 5 }, { id: 'f2', n: 'Financeiro 2', x: 69, y: 5 }, { id: 'f3', n: 'Financeiro 3', x: 73, y: 5 }, { id: 'd1', n: 'Fundadores 1', x: 52, y: 5 }, { id: 'd2', n: 'Fundadores 2', x: 57, y: 5 },
+  { id: 'o1', n: 'Organistas, ponta da mesa', x: 161, y: 23, junta: true, dir: 'right' }, ...[163, 167, 171, 175].flatMap((x, i) => [{ id: 'o' + (i + 2), n: 'Organistas ' + (i + 2), x, y: 22, junta: true }, { id: 'o' + (i + 6), n: 'Organistas ' + (i + 6), x, y: 25, junta: true, dir: 'up' }]), { id: 'f1', n: 'Financeiro 1', x: 64, y: 5 }, { id: 'f2', n: 'Financeiro 2', x: 69, y: 5 }, { id: 'f3', n: 'Financeiro 3', x: 73, y: 5 }, { id: 'd1', n: 'Fundadores 1', x: 52, y: 5 }, { id: 'd2', n: 'Fundadores 2', x: 57, y: 5 },
   { id: 't1', n: 'Teclasom 1', x: 112, y: 46 }, { id: 't2', n: 'Teclasom 2', x: 119, y: 46 }, { id: 't3', n: 'Teclasom 3', x: 112, y: 49 }, { id: 't4', n: 'Teclasom 4', x: 119, y: 49 }, { id: 'x1', n: 'Onix 1', x: 88, y: 37 }, { id: 'x2', n: 'Onix 2', x: 94, y: 37 },
   { id: 'k1', n: 'Marketing externo 1', x: 57, y: 50 }, { id: 'k2', n: 'Marketing externo 2', x: 62, y: 50 }, { id: 'k3', n: 'Marketing externo 3', x: 67, y: 50 }, { id: 'k4', n: 'Marketing externo 4', x: 72, y: 50 }];
 const ITEM = ['#f0b94a', '#57c97b', '#7a4ad0', '#e24a4a', '#37b6a2'], MAD = { top: '#c88a4c', front: '#9b6330', leg: '#5f3817' };
 // mesa gigante das organistas: quatro de cada lado
-obj(91, 10, 12, 2, (g, w, h) => {
+obj(162, 23, 16, 2, (g, w, h) => {
   shadow(g, w, h); [3, w / 2 - 2, w - 7].forEach(x => px(g, '#5f3817', x, h - 8, 4, 7)); px(g, '#9b6330', 0, h - 12, w, 6); px(g, '#c88a4c', 0, 5, w, h - 17); px(g, '#dba063', 2, 6, w - 4, 2); px(g, '#c22f34', 4, 14, w - 8, 5); px(g, '#f0b94a', 4, 14, w - 8, 1); px(g, '#f0b94a', 4, 18, w - 8, 1);
-  [1, 4, 7, 10].forEach((c, i) => { const x = c * T; px(g, '#27314f', x + 1, 0, 13, 9); px(g, '#46557f', x + 2, 1, 11, 6); px(g, '#27314f', x + 2, 20, 13, 4); px(g, '#8fb7ff', x + 3, 19, 11, 3); px(g, ITEM[i], x + 18, 8, 4, 4); px(g, '#fff', x - 8, 20, 6, 4); });
-  [38, 86, 134].forEach(x => { px(g, '#3fae62', x, 8, 8, 5); px(g, '#e8649a', x + 1, 6, 3, 3); px(g, '#fff', x + 5, 7, 3, 3); px(g, '#f7f1e3', x + 2, 12, 4, 4); });
+  [1, 5, 9, 13].forEach((c, i) => { const x = c * T; px(g, '#27314f', x + 1, 0, 13, 9); px(g, '#46557f', x + 2, 1, 11, 6); px(g, '#27314f', x + 2, 20, 13, 4); px(g, '#8fb7ff', x + 3, 19, 11, 3); px(g, ITEM[i], x + 18, 8, 4, 4); px(g, '#fff', x - 8, 20, 6, 4); });
+  [52, 116, 180].forEach(x => { px(g, '#3fae62', x, 8, 8, 5); px(g, '#e8649a', x + 1, 6, 3, 3); px(g, '#fff', x + 5, 7, 3, 3); px(g, '#f7f1e3', x + 2, 12, 4, 4); });
 }, { up: 6 });
 seats.slice(1).forEach((s, i) => s.junta || desk(s.x, s.y, { item: ITEM[i % 5], ...(/^[vdot]/.test(s.id) ? MAD : {}) }));
 // estoque: prateleiras, caixas e carrinho
@@ -233,10 +237,10 @@ shelf(4, 22); shelf(8, 22); shelf(4, 25); shelf(8, 25);
 obj(4, 17, 2, 2, (g, w, h) => { shadow(g, w, h); px(g, '#b9793f', 1, 14, 18, 19); px(g, '#f2e3c0', 8, 14, 4, 19); px(g, '#d9a868', 17, 20, 14, 13); px(g, '#f2e3c0', 22, 20, 3, 13); px(g, '#c99356', 5, 2, 14, 12); px(g, '#f2e3c0', 10, 2, 3, 12); }, { up: 4 });
 obj(14, 24, 2, 1, (g, w, h) => { shadow(g, w, h); px(g, '#e24a4a', 2, 11, 24, 3); px(g, '#e24a4a', 26, 0, 2, 14); px(g, '#12182c', 4, 14, 4, 4); px(g, '#12182c', 20, 14, 4, 4); px(g, '#c99356', 5, 2, 14, 9); px(g, '#f2e3c0', 11, 2, 2, 9); }, { up: 4 });
 // órgão da Casa das Organistas
-obj(91, 6, 4, 2, (g, w, h) => { shadow(g, w, h); for (let i = 0; i < 11; i++) { const k = Math.abs(5 - i) * 2; px(g, '#e7c873', 5 + i * 5, k, 4, 26 - k); px(g, '#fff0b8', 5 + i * 5, k, 1, 26 - k); } px(g, '#7c3f1d', 0, 24, w, 22); px(g, '#a55f33', 2, 26, w - 4, 4); px(g, '#fff', 8, 32, w - 16, 3); px(g, '#fff', 8, 37, w - 16, 3); for (let i = 0; i < 11; i++) { px(g, '#151b33', 11 + i * 4, 32, 1, 2); px(g, '#151b33', 11 + i * 4, 37, 1, 2); } }, { up: 16, kind: 'orgao' });
+obj(202, 5, 4, 2, (g, w, h) => { shadow(g, w, h); for (let i = 0; i < 11; i++) { const k = Math.abs(5 - i) * 2; px(g, '#e7c873', 5 + i * 5, k, 4, 26 - k); px(g, '#fff0b8', 5 + i * 5, k, 1, 26 - k); } px(g, '#7c3f1d', 0, 24, w, 22); px(g, '#a55f33', 2, 26, w - 4, 4); px(g, '#fff', 8, 32, w - 16, 3); px(g, '#fff', 8, 37, w - 16, 3); for (let i = 0; i < 11; i++) { px(g, '#151b33', 11 + i * 4, 32, 1, 2); px(g, '#151b33', 11 + i * 4, 37, 1, 2); } }, { up: 16, kind: 'orgao' });
 // cofre do financeiro e sofá dos donos
 obj(75, 8, 1, 1, (g, w, h) => { shadow(g, w, h); px(g, '#56638a', 0, 0, 16, h - 2); px(g, '#7585a8', 2, 2, 12, h - 6); px(g, '#f0b94a', 6, 7, 4, 4); }, { up: 6 });
-sofa(70, 24, 3, '#37b6a2', '#6fd0c0'); sofa(99, 6, 3, '#f0b94a', '#ffd98a'); plant(89, 6, '#8d2f3c'); plant(104, 6, '#f0b94a'); plant(89, 15); plant(104, 15, '#16213e'); sofa(50, 9, 2, '#f0b94a', '#ffd98a'); plant(60, 3); plant(60, 8, '#16213e'); plant(62, 3, '#16213e'); plant(62, 8); plant(64, 24, '#f0b94a'); plant(50, 25); plant(75, 14); plant(49, 14, '#37b6a2'); plant(74, 25, '#8d2f3c');
+sofa(70, 24, 3, '#37b6a2', '#6fd0c0'); sofa(50, 9, 2, '#f0b94a', '#ffd98a'); plant(60, 3); plant(60, 8, '#16213e'); plant(62, 3, '#16213e'); plant(62, 8); plant(64, 24, '#f0b94a'); plant(50, 25); plant(75, 14); plant(49, 14, '#37b6a2'); plant(74, 25, '#8d2f3c');
 seats.forEach(s => objs.push({ x: s.x * T, y: s.y * T + (s.dir === 'up' ? 5 : -4), base: s.y * T + (s.dir === 'up' ? 15 : 2), c: (() => { const c = mk(16, 18), g = c.getContext('2d'); px(g, '#27314f', 2, 0, 12, 13); px(g, '#3f4d78', 3, 1, 10, 9); return c; })() }));
 plant(18, 24, '#16213e'); plant(40, 14); plant(19, 14, '#37b6a2'); plant(3, 14);
 const geladeira = (x, y, kind) => obj(x, y, 1, 2, (g, w, h) => { shadow(g, w, h); px(g, '#f4f6fb', 0, 0, w, h - 3); px(g, '#b5c1da', 0, 15, w, 1); ['#d2f0c0', '#fbe38a', '#f5c0b8'].forEach((c, i) => px(g, c, 2 + (i % 2) * 6, 3 + i * 6, 5, 4)); px(g, '#7585a8', 13, 20, 1, 8); }, { up: 8, kind }); geladeira(15, 21, 'geladeira');
@@ -294,12 +298,11 @@ sofa(142, 21, 4, '#f0b94a', '#ffd98a'); redonda(143, 23, '#d8b27a'); [[141, 24, 
 plant(107, 41, '#4d1122'); plant(124, 41, '#4d1122'); plant(107, 53, '#d9a441'); plant(124, 53, '#d9a441');
 
 // salas dos setores: mesa de reunião, café e ideias
-mesaR(82, 6, 3); mesaR(90, 22, 3, '#b9793f'); mesaR(82, 56, 4, '#f4b400'); mesaR(127, 50, 4, '#b9793f'); [['marketing', '#f0b94a'], ['organistas', '#f0b94a'], ['onyx', '#f4b400'], ['teclasom', '#d9a441']].forEach(([k, c]) => REUNIAO[k].forEach(p => chair(...p, c)));
-const cafeP = (x, y) => obj(x, y, 2, 1, (g, w, h) => { px(g, '#fff', 0, 6, w, 6); px(g, '#8a5a34', 0, 12, w, h - 12); px(g, '#27314f', 4, 0, 11, 9); px(g, '#e24a4a', 7, 3, 3, 2); px(g, '#f0b94a', 21, 3, 5, 5); }, { up: 8 });
-balcao(80, 13); redonda(82, 15); puff(84, 15, '#e8649a'); puff(81, 16, '#3f6fb5'); plant(86, 13); cafeP(98, 19); redonda(98, 23, '#b9793f'); puff(99, 25, '#f0b94a'); plant(95, 19, '#8d2f3c'); balcao(89, 54); redonda(91, 56); puff(90, 57, '#2a2a33'); puff(93, 56, '#f4b400'); plant(89, 59, '#16161c'); balcao(134, 47); redonda(136, 50, '#b9793f'); puff(135, 51, '#8d2f3c'); puff(138, 50, '#d9a441'); plant(134, 53, '#d9a441'); plant(140, 53, '#4d1122');
-redonda(82, 23, '#f4f6fb'); puff(81, 24, '#e24a4a'); puff(84, 23, '#37b6a2'); puff(83, 25, '#8a5ad6'); plant(86, 26); redonda(102, 22, '#f4f6fb'); puff(101, 24, '#e24a4a'); puff(103, 24, '#37b6a2'); plant(104, 26, '#c22f34'); redonda(99, 56, '#f4f6fb'); puff(98, 57, '#f4b400'); puff(101, 56, '#37b6a2'); puff(100, 58, '#e8649a'); plant(103, 59); redonda(144, 50, '#f4f6fb'); puff(143, 51, '#f0b94a'); puff(146, 50, '#e8649a'); puff(145, 52, '#8fb7ff'); plant(147, 53); plant(142, 53, '#4d1122');
-plant(80, 3); plant(86, 9, '#16213e'); plant(89, 26, '#8d2f3c'); plant(80, 59, '#16161c'); plant(126, 53, '#4d1122'); plant(147, 41); plant(103, 48, '#f4b400');
-geladeira(72, 14, 'mural:marketing'); geladeira(104, 8, 'mural:organistas'); geladeira(85, 38, 'mural:onyx'); geladeira(107, 47, 'mural:teclasom');
+mesaR(82, 6, 3); mesaR(161, 8, 5, '#b9793f'); mesaR(82, 56, 4, '#f4b400'); mesaR(127, 50, 4, '#b9793f'); [['marketing', '#f0b94a'], ['organistas', '#f0b94a'], ['onyx', '#f4b400'], ['teclasom', '#d9a441']].forEach(([k, c]) => REUNIAO[k].forEach(p => chair(...p, c)));
+balcao(80, 13); redonda(82, 15); puff(84, 15, '#e8649a'); puff(81, 16, '#3f6fb5'); plant(86, 13); balcao(89, 54); redonda(91, 56); puff(90, 57, '#2a2a33'); puff(93, 56, '#f4b400'); plant(89, 59, '#16161c'); balcao(134, 47); redonda(136, 50, '#b9793f'); puff(135, 51, '#8d2f3c'); puff(138, 50, '#d9a441'); plant(134, 53, '#d9a441'); plant(140, 53, '#4d1122');
+redonda(82, 23, '#f4f6fb'); puff(81, 24, '#e24a4a'); puff(84, 23, '#37b6a2'); puff(83, 25, '#8a5ad6'); plant(86, 26); redonda(99, 56, '#f4f6fb'); puff(98, 57, '#f4b400'); puff(101, 56, '#37b6a2'); puff(100, 58, '#e8649a'); plant(103, 59); redonda(144, 50, '#f4f6fb'); puff(143, 51, '#f0b94a'); puff(146, 50, '#e8649a'); puff(145, 52, '#8fb7ff'); plant(147, 53); plant(142, 53, '#4d1122');
+plant(80, 3); plant(86, 9, '#16213e'); plant(80, 59, '#16161c'); plant(126, 53, '#4d1122'); plant(147, 41); plant(103, 48, '#f4b400');
+geladeira(72, 14, 'mural:marketing'); geladeira(183, 19, 'mural:organistas'); geladeira(85, 38, 'mural:onyx'); geladeira(107, 47, 'mural:teclasom');
 // cantinho da energia: café (anda mais rápido) e energético (corre), em todos os cafés
 const FORCA = { cafe: [1.5, 90], lata: [2, 60] };
 const energia = (x, y) => {
@@ -318,6 +321,23 @@ obj(112, 63, 6, 3, (g, w, h) => {
   [14, 72].forEach(x => { px(g, '#12182c', x, 41, 13, 11); px(g, '#12182c', x + 2, 39, 9, 15); px(g, '#b5c1da', x + 4, 44, 5, 5); });
 }, { up: 10, kind: 'van:entrega' });
 const caixaE = (x, y) => obj(x, y, 1, 1, (g, w, h) => { shadow(g, w, h); px(g, '#d9a868', 1, 2, 14, 12); px(g, '#f2e3c0', 6, 2, 3, 12); px(g, '#c99356', 1, 2, 14, 2); }, { up: 2 });
+// Casa das Organistas por dentro: letreiro, recepção, área de instrumentos e salas
+const letreiro = (g, s, x, y, k, c) => [...s].forEach((q, i) => (MINI[q] || []).forEach((l, r) => [4, 2, 1].forEach((m, n) => { if (l & m) px(g, c, x + (i * 4 + n) * k, y + r * k, k, k); })));
+const estrela = (g, x, y, k = 1, c = '#f0b94a') => [8, 8, 127, 62, 28, 54, 34].forEach((l, r) => { for (let n = 0; n < 7; n++) if (l >> n & 1) px(g, c, x + n * k, y + r * k, k, k); });
+px(b, '#f0b94a', 163 * T + 8, 32 * T + 1, 14 * T, 28); px(b, '#3a0d16', 163 * T + 10, 32 * T + 3, 14 * T - 4, 24); letreiro(b, 'CASA DAS ORGANISTAS', 163 * T + 45, 32 * T + 5, 2, '#fff'); for (let i = 0; i < 5; i++) estrela(b, 163 * T + 95 + i * 10, 32 * T + 18);
+px(b, '#f0b94a', 176 * T, 45 * T + 9, 28 * T, 32); px(b, '#3a0d16', 176 * T + 3, 45 * T + 12, 28 * T - 6, 26); letreiro(b, 'CASA DAS ORGANISTAS', 176 * T + 14, 45 * T + 15, 4, '#fff'); for (let i = 0; i < 5; i++) estrela(b, 176 * T + 326 + i * 23, 45 * T + 18, 2);
+for (let i = 0; i < 5; i++) estrela(b, 195 * T + 4 + i * 24, 16 * T + 4, 3);
+const clona = (o, x, y) => { objs.push({ ...o, x: o.x + (x - o.bx) * T, y: o.y + (y - o.by) * T, base: o.base + (y - o.by) * T, bx: x, by: y }); block(x, y, o.bw, o.bh); };
+{ const org = objs.find(q => q.kind === 'orgao'), cauda = objs.find(q => q.kind === 'piano' && q.bw === 4), arm = objs.find(q => q.kind === 'piano' && q.bx === 27);
+  [188, 194, 200, 206].forEach(x => clona(org, x, 20)); [27, 30].forEach((y, r) => [188, 192, 196, 200, 204, 208].forEach((x, i) => teclado(x, y, ['#2a2a33', '#8d2f3c', '#2a3560', '#f4f6fb', '#7c3f1d', '#2f6f5f'][(i + r * 2) % 6])));
+  [188, 197, 206].forEach(x => { clona(cauda, x, 33); puff(x + 1, 36, '#8d2f3c'); }); [188, 193, 198, 203, 208].forEach(x => { clona(arm, x, 40); puff(x, 41, '#2a2a33'); }); }
+obj(168, 37, 5, 1, (g, w, h) => { shadow(g, w, h); px(g, '#8f1620', 0, 10, w, h - 12); px(g, '#c22f34', 2, 12, w - 4, h - 17); px(g, '#f7f1e3', 0, 5, w, 6); px(g, '#f0b94a', 0, 10, w, 1); for (let i = 0; i < 5; i++) estrela(g, 17 + i * 10, 14); px(g, '#27314f', 5, 0, 13, 8); px(g, '#8fb7ff', 6, 1, 11, 5); px(g, '#57c97b', w - 14, 1, 6, 4); px(g, '#e8649a', w - 13, 0, 4, 3); }, { up: 8 });
+[159, 177].forEach((x, i) => { sofa(x, 37, 4, '#c22f34', '#e0605f'); redonda(x + 1, 39, '#b9793f'); puff(x + (i ? 4 : 0), 40, '#8d2f3c'); puff(x + 3, 41, '#fff'); });
+balcao(171, 4); redonda(172, 8, '#b9793f'); redonda(177, 9, '#b9793f'); [[171, 9, '#f0b94a'], [174, 8, '#c22f34'], [176, 10, '#c22f34'], [179, 9, '#f0b94a']].forEach(p => puff(...p)); sofa(171, 13, 3, '#f0b94a', '#ffd98a');
+redonda(186, 7, '#f4f6fb'); redonda(191, 9, '#f4f6fb'); [[185, 8, '#e24a4a'], [188, 7, '#37b6a2'], [187, 9, '#8a5ad6'], [190, 10, '#3f6fb5'], [193, 9, '#e8649a'], [192, 11, '#57c97b']].forEach(p => puff(...p));
+[10, 12].forEach(y => [198, 200, 202, 205, 207, 209].forEach(x => chair(x, y, '#f0b94a'))); sofa(163, 29, 4, '#f0b94a', '#ffd98a'); sofa(173, 29, 4, '#f0b94a', '#ffd98a');
+[[157, 4], [168, 4], [157, 14], [168, 14], [170, 14], [181, 14], [183, 4], [194, 4], [183, 14], [194, 14], [196, 4], [212, 4], [196, 14], [212, 14], [157, 18], [184, 22], [157, 30], [184, 30], [157, 34], [184, 34], [157, 43], [184, 43], [166, 43], [174, 43], [186, 18], [212, 18], [186, 43], [212, 43]].forEach(([x, y], i) => plant(x, y, ['#8d2f3c', '#f0b94a', '#fff'][i % 3]));
+[[153, 48], [160, 48], [167, 48], [173, 48], [180, 48], [190, 48], [200, 48], [213, 48], [213, 52], [153, 52]].forEach(([x, y]) => plant(x, y, '#c22f34')); sofa(162, 51, 3, '#8f5828', '#c88a4c'); sofa(177, 51, 3, '#8f5828', '#c88a4c');
 caixaE(111, 65); caixaE(110, 66); caixaE(110, 64); plant(122, 61); plant(122, 69, '#c22f34');
 // almoço: bufê, mesas postas, jogos, bate-papo e descanso
 const ASSENTO = new Map(), PRATO = ['#f0b94a', '#57c97b', '#e24a4a', '#c8742f'];
@@ -475,21 +495,21 @@ function path(sx, sy, tx, ty, barra) {
 }
 const naPraca = (x, y) => dentro(x, y, ...PRACA), fimDe = s => /-reuniao$/.test(s) ? 'reuniao' : /-cafe$|^a-/.test(s) ? 'pausa' : '';
 const zoneOf = (x, y) => x < 41 && y >= 3 && y < 10 ? (x < 12 ? '' : x > 12 && x < 21 ? 'reuniao' : x > 21 && x < 31 ? 'gravando' : x > 31 ? 'pausa' : '') : { 'g-reuniao': 'reuniao', 'g-brain': 'reuniao', 'g-cafe': 'pausa', 'g-descanso': 'pausa', 'v-reuniao': 'reuniao', 'k-reuniao': 'reuniao', 'v-cafe': 'pausa' }[lugar(x, y)] || fimDe(lugar(x, y));
-const ROOMS = [['Recepção do Vini', 7.5, 9.1], ['Facilitador Vini', 112.5, 9.4], ['Tarefas do Vini', 121.5, 10.6], ['Café do Vini', 133.5, 10.4], ['Descanso', 142.5, 10.4], ['Reunião com o Vini', 111, 25.2], ['Treino de oratória', 122.5, 26.4], ['Brainstorm', 133, 25], ['Mural do Vini', 143.5, 19.4], ['Reunião', 17, 9.1], ['Estúdio', 26.5, 9.1], ['Café', 36.5, 9.1], ['Estoque', 7, 20.6], ['Casa da Orquestra', 29.5, 18.6], ['Palco', 30, 25.6], ['Fundadores', 54.5, 9.1], ['Financeiro', 69, 9.1], ['Marketing', 62, 21.5], ['Casa das Organistas', 97, 14.9],
+const ROOMS = [['Recepção do Vini', 7.5, 9.1], ['Facilitador Vini', 112.5, 9.4], ['Tarefas do Vini', 121.5, 10.6], ['Café do Vini', 133.5, 10.4], ['Descanso', 142.5, 10.4], ['Reunião com o Vini', 111, 25.2], ['Treino de oratória', 122.5, 26.4], ['Brainstorm', 133, 25], ['Mural do Vini', 143.5, 19.4], ['Reunião', 17, 9.1], ['Estúdio', 26.5, 9.1], ['Café', 36.5, 9.1], ['Estoque', 7, 20.6], ['Casa da Orquestra', 29.5, 18.6], ['Palco', 30, 25.6], ['Fundadores', 54.5, 9.1], ['Financeiro', 69, 9.1], ['Marketing', 62, 21.5], ['Casa das Organistas ★★★★★', 171, 27.6], ['Recepção', 170.5, 39.6], ['Órgãos', 199, 23.4], ['Teclados', 199, 32.3], ['Pianos', 199, 38.6], ['Sala de concerto', 204.5, 13.4],
   ['Reunião dos visitantes', 9, 43.5], ['Café e pausa', 23.5, 39], ['Ideias', 36, 43.5], ['Visitantes', 27, 51.2], ['Reunião', 56, 43.5], ['Brainstorm', 66, 43.5], ['Métricas', 74, 43], ['Marketing externo', 64.5, 53], ['Onix', 91, 43.6], ['Teclasom', 117, 52.4],
-  ...[['Reunião', 83.5, 9.4], ['Café', 84.5, 18.2], ['Ideias', 85, 26.2], ['Reunião', 91.5, 26.1], ['Café', 97.5, 21.4], ['Ideias', 102.5, 25.7], ['Reunião', 84.5, 59.4], ['Café', 92.8, 58.8], ['Ideias', 100.2, 59.4], ['Reunião', 129.5, 53.3], ['Café', 139.3, 49.2], ['Ideias', 144.6, 53.4]], ['Almoço', 44.9, 75], ['Jogos', 64, 74.6], ['Bate-papo', 57.5, 82], ['Descanso', 74, 79.8]];
+  ...[['Reunião', 83.5, 9.4], ['Café', 84.5, 18.2], ['Ideias', 85, 26.2], ['Reunião', 163.5, 12.6], ['Café', 178, 12.6], ['Ideias', 189, 13.2], ['Reunião', 84.5, 59.4], ['Café', 92.8, 58.8], ['Ideias', 100.2, 59.4], ['Reunião', 129.5, 53.3], ['Café', 139.3, 49.2], ['Ideias', 144.6, 53.4]], ['Almoço', 44.9, 75], ['Jogos', 64, 74.6], ['Bate-papo', 57.5, 82], ['Descanso', 74, 79.8]];
 
 // cada lugar tem paredes: quem está do outro lado não ouve
 const dentro = (x, y, a, b2, c, d) => x >= a && y >= b2 && x < a + c && y < b2 + d;
-const area = (x, y) => dentro(x, y, 2, 33, 40, 22) ? 'visitas' : dentro(x, y, 50, 33, 28, 22) ? 'mktext' : dentro(x, y, 84, 33, 14, 13) ? 'onyx' : dentro(x, y, 106, 38, 20, 17) ? 'teclasom' : dentro(x, y, 88, 3, 18, 14) ? 'organistas' : dentro(x, y, 107, 1, 42, 27) ? 'vini' : naPraca(x, y) ? 'almoco' : dentro(x, y, 88, 17, 18, 11) ? 'organistas' : dentro(x, y, 79, 46, 26, 15) ? 'onyx' : dentro(x, y, 126, 38, 23, 17) ? 'teclasom' : dentro(x, y, 49, 13, 39, 14) || dentro(x, y, 77, 0, 11, 28) ? 'marketing' : '';
-const SALINHA = [['marketing-reuniao', [80, 3, 7, 7]], ['marketing-cafe', [80, 13, 7, 6]], ['marketing-ideias', [80, 22, 7, 5]], ['organistas-reuniao', [89, 19, 5, 8]], ['organistas-cafe', [95, 19, 5, 8]], ['organistas-ideias', [101, 19, 4, 8]], ['onyx-reuniao', [80, 54, 8, 6]], ['onyx-cafe', [89, 54, 7, 6]], ['onyx-ideias', [97, 54, 7, 6]], ['teclasom-reuniao', [126, 47, 7, 7]], ['teclasom-cafe', [134, 47, 7, 7]], ['teclasom-ideias', [142, 47, 6, 7]]];
+const area = (x, y) => dentro(x, y, 2, 33, 40, 22) ? 'visitas' : dentro(x, y, 50, 33, 28, 22) ? 'mktext' : dentro(x, y, 84, 33, 14, 13) ? 'onyx' : dentro(x, y, 106, 38, 20, 17) ? 'teclasom' : dentro(x, y, 156, 1, 58, 47) ? 'organistas' : dentro(x, y, 107, 1, 42, 27) ? 'vini' : naPraca(x, y) ? 'almoco' : dentro(x, y, 79, 46, 26, 15) ? 'onyx' : dentro(x, y, 126, 38, 23, 17) ? 'teclasom' : dentro(x, y, 49, 13, 39, 14) || dentro(x, y, 77, 0, 11, 28) ? 'marketing' : '';
+const SALINHA = [['marketing-reuniao', [80, 3, 7, 7]], ['marketing-cafe', [80, 13, 7, 6]], ['marketing-ideias', [80, 22, 7, 5]], ['organistas-reuniao', [157, 4, 12, 11]], ['organistas-cafe', [170, 4, 12, 11]], ['organistas-ideias', [183, 4, 12, 11]], ['organistas-concerto', [196, 4, 17, 11]], ['organistas-loja', [186, 18, 27, 26]], ['organistas-recepcao', [157, 34, 28, 10]], ['onyx-reuniao', [80, 54, 8, 6]], ['onyx-cafe', [89, 54, 7, 6]], ['onyx-ideias', [97, 54, 7, 6]], ['teclasom-reuniao', [126, 47, 7, 7]], ['teclasom-cafe', [134, 47, 7, 7]], ['teclasom-ideias', [142, 47, 6, 7]]];
 function lugar(x, y) {
   const a = area(x, y), sl = SALINHA.find(s => dentro(x, y, ...s[1])); if (sl) return sl[0]; if (a === 'almoco') return x < 47 ? 'a-almoco' : y < 76 ? 'a-jogos' : x < 67 ? 'a-papo' : 'a-descanso'; if (a === 'visitas') return y > 44 ? 'v-sala' : x < 17 ? 'v-reuniao' : x < 29 ? 'v-cafe' : 'v-ideias'; if (a === 'mktext') return y > 44 ? 'k-sala' : x < 61 ? 'k-reuniao' : x < 70 ? 'k-ideias' : 'k-metricas'; if (a === 'vini') return y < 11 ? (x < 118 ? 'g-mesa' : x < 127 ? 'g-tarefas' : x < 138 ? 'g-cafe' : 'g-descanso') : y < 14 || x > 113 && x < 118 ? 'g-corredor' : x < 114 ? 'g-reuniao' : x < 128 ? 'g-treino' : x < 139 ? 'g-brain' : 'g-mural'; if (a) return a;
   return y >= 28 || x > 76 ? 'caminho' : x < 42 ? (y >= 10 ? 'loja' : x < 12 ? 'livre' : x > 12 && x < 21 ? 'reuniao' : x > 21 && x < 31 ? 'estudio' : 'cafe') : x < 49 ? 'jardim' : y < 10 ? (x < 61 ? 'fundadores' : 'financeiro') : 'marketing';
 }
 // devolve o nome da sala de reunião em que a cadeira está, ou vazio
 const sentado = (x, y) => Object.keys(REUNIAO).find(k => REUNIAO[k].some(c => c[0] === x && c[1] === y)) || '';
-const SAIDA = { casa: [16, 9], visitas: [10, 43], mktext: [56, 43], vini: [115, 20], brain: [133, 18], marketing: [77, 7], organistas: [96, 24], onyx: [86, 50], teclasom: [131, 43] };
+const SAIDA = { casa: [16, 9], visitas: [10, 43], mktext: [56, 43], vini: [115, 20], brain: [133, 18], marketing: [77, 7], organistas: [162, 19], onyx: [86, 50], teclasom: [131, 43] };
 
 // ---------- som ----------
 let ac; const notes = [];
@@ -504,7 +524,7 @@ function party() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i 
 // ---------- cena ----------
 window.Mapa = {
   seats, sprite, tipos: TIPOS, acess: ACESS, mascotes: MASC, mascote, lugar, area, sentado, cadeiras: REUNIAO, saida: SAIDA, tone, acorda, W, H,
-  livre: (x, y) => !!solid[y] && solid[y][x] === false, caminho: path, naPraca, energias: PONTO_E, van: VAN,
+  livre: (x, y) => !!solid[y] && solid[y][x] === false, caminho: path, naPraca, energias: PONTO_E, van: VAN, mini: [170, 36],
   start(box, api) {
     const cv = box.querySelector('canvas'), g = cv.getContext('2d'), lay = box.querySelector('.etiquetas');
     // só a área dos visitantes: a porta fica fechada e o resto do mapa não é desenhado
@@ -517,7 +537,7 @@ window.Mapa = {
 
     function actor(p) {
       let a = act.get(p.id); const seat = seats.find(s => s.id === p.desk) || { x: 37, y: 51 }, s = api.status(p.id);
-      const tx = s && Number.isInteger(s.x) && s.x >= 0 && s.x < W ? s.x : seat.x, ty = s && Number.isInteger(s.y) && s.y >= 0 && s.y < H ? s.y : seat.y;
+      const tem = s && Number.isInteger(s.x) && solid[s.y] && solid[s.y][s.x] === false; const tx = tem && Number.isInteger(s.x) && s.x >= 0 && s.x < W ? s.x : seat.x, ty = tem && Number.isInteger(s.y) && s.y >= 0 && s.y < H ? s.y : seat.y;
       if (!a) { a = { x: tx, y: ty, dir: seat.dir && tx === seat.x && ty === seat.y ? seat.dir : 'down', way: [], k: '' }; const e = document.createElement('button'); e.className = 'nome'; e.onclick = () => api.open(p.id); lay.append(e); a.e = e; a.k = tx + ',' + ty; act.set(p.id, a); }
       const k = tx + ',' + ty;
       if (p.id !== api.me() && a.k !== k) { a.k = k; a.way = path(Math.round(a.x), Math.round(a.y), tx, ty); a.vel = a.way.length > 22 ? .3 : a.way.length > 7 ? .22 : .14; if (!a.way.length) { a.x = tx; a.y = ty; } }
@@ -611,7 +631,7 @@ window.Mapa = {
         if (i.pet) { const m = mascote(i.pet, i.q.esq, !still && Math.floor(tick / (i.q.anda ? 7 : 34)) % 2); if (m) g.drawImage(m, Math.round(i.q.x * T), Math.round(i.q.y * T)); return; }
         const st = api.status(i.p.id) || {}; g.globalAlpha = i.p.futuro ? .85 : !st.vivo && (st.st === 'fora' || st.ausente) ? .6 : 1;
         const step = i.a.mv && !still ? 1 + Math.floor(tick / 8) % 2 : 0, bob = !i.a.mv && !still && Math.floor(tick / 40 + i.p.id.length) % 2 ? 1 : 0;
-        g.drawImage(sprite(i.p.avatar, i.a.dir, step), Math.round(i.a.x * T) - 2, Math.round(i.a.y * T) - 14 + bob); g.globalAlpha = 1;
+        const sp = sprite(i.p.avatar, i.a.dir, step), k = i.p.mini ? .8 : 1; g.drawImage(sp, Math.round(i.a.x * T) - 2 + sp.width * (1 - k) / 2, Math.round(i.a.y * T) - 14 + bob + sp.height * (1 - k), sp.width * k, sp.height * k); g.globalAlpha = 1;
       });
       for (let i = notes.length - 1; i >= 0; i--) { const n = notes[i]; n.t++; if (n.t < 0) continue; if (n.t > 110) { notes.splice(i, 1); continue; } const x = n.x + Math.sin(n.t / 12 + n.s) * 6, y = n.y - n.t * .5, c = ['#f0b94a', '#fff', '#e8649a', '#57c97b'][n.s % 4]; g.globalAlpha = 1 - n.t / 110; g.fillStyle = c; g.fillRect(x, y, 4, 3); g.fillRect(x + 3, y - 8, 1, 9); g.fillRect(x + 3, y - 8, 4, 2); g.globalAlpha = 1; }
       // etiquetas
