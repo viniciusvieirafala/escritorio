@@ -4,7 +4,21 @@ window.fazAlmoco = ({ S, h, P, eu, chefe, gestor, abre, dlg, fim, grava, toast, 
   const ABRE = '10:30', FECHA = '16:00', MAX = 120, $ = q => document.querySelector(q);
   const min = t => +t.slice(0, 2) * 60 + +t.slice(3), hm = n => String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0'), ja = () => new Date().toTimeString().slice(0, 5);
   const doc = i => { const d = S.almoco[i || eu()]; return d && d.dia === hoje() ? d : null; };
-  const resta = () => { const d = doc(); if (!d) return 0; const f = new Date(); f.setHours(+d.volta.slice(0, 2), +d.volta.slice(3), 0, 0); return Math.max(0, f - Date.now()); };
+  const falta = t => { if (!t) return 0; const f = new Date(); f.setHours(+t.slice(0, 2), +t.slice(3), 0, 0); return Math.max(0, f - Date.now()); };
+  // passe: o gestor autoriza a entrada fora do horário, clicando na pessoa
+  // vale uma entrada só: quem entrou e saiu perde, e o banco só deixa o gestor criar outra
+  const onde = () => mapa() && mapa().pos(eu()) || Vivo.onde(eu()), noPasse = i => { const d = S.passe[i || eu()]; return d && d.dia === hoje() && falta(d.almoco) ? d : null; };
+  const saiuDele = d => { const o = d.entrou && onde(); return !!o && !Mapa.naPraca(Math.round(o.x), Math.round(o.y)); };
+  const passe = i => { const d = noPasse(i); return d && !((!i || i === eu()) && saiuDele(d)) ? d.almoco : ''; };
+  let gastando = 0, forade = 0;
+  function gasta() {
+    const d = noPasse(); if (!d || gestor() || Date.now() - gastando < 4000) return; const o = onde(); if (!o) return; const dentro = Mapa.naPraca(Math.round(o.x), Math.round(o.y));
+    if (!d.entrou) { if (dentro && la() && !falta((doc() || {}).volta)) { gastando = Date.now(); grava('upd', 'passe/' + eu(), { entrou: true }, true); } return; }
+    if (dentro) { forade = 0; return; } if (++forade < 2) return; forade = 0; gastando = Date.now(); grava('del', 'passe/' + eu(), undefined, true).then(ok => { if (ok !== false && !falta((doc() || {}).volta)) toast(`Você saiu do almoço. Para entrar de novo, peça ao ${chefe().name}.`); });
+  }
+  const resta = () => Math.max(falta((doc() || {}).volta), falta(passe()));
+  let tinha = null; const dizAte = t => t === '23:59' ? 'o fim do dia' : t;
+  const cartao = i => { const a = passe(i), d = doc(i), no = d && falta(d.volta); return `<h3>Entrada no almoço</h3>${a ? `<p><b>Autorizado até ${h(dizAte(a))}.</b> ${noPasse(i).entrou ? 'Já entrou. Se sair, perde o acesso.' : 'Ainda não entrou.'}</p><div class="lin"><button type="button" class="b s" data-a="passe-tira" data-id="${h(i)}">Tirar autorização</button></div>` : `<p class="mut">${no ? `Está no almoço até ${h(d.volta)}. Quer dar mais tempo?` : 'Autorize a entrada fora do horário. Vale para uma entrada: se a pessoa sair, só você libera de novo.'}</p><div class="lin">${[[30, 'Autorizar 30 minutos'], [60, 'Autorizar 1 hora'], [0, 'Autorizar o dia todo']].map(([m, n]) => `<button type="button" class="b s" data-a="passe-da" data-id="${h(i)}" data-m="${m}">${n}</button>`).join('')}</div>`}`; };
   let livre = false, dentroJa = false, avisou = '', forca = 0;
   const pode = () => vendoComo() || livre && gestor() || resta() > 0;
   const la = () => { const o = Vivo.onde(eu()); return !!o && Mapa.naPraca(o.x, o.y); };
@@ -14,8 +28,8 @@ window.fazAlmoco = ({ S, h, P, eu, chefe, gestor, abre, dlg, fim, grava, toast, 
   const quemFoi = () => { const l = S.people.map(p => [p, doc(p.id)]).filter(x => x[1]).sort((a, b) => a[1].saida.localeCompare(b[1].saida)); return `<h3>Almoço de hoje</h3>${l.length ? `<ul class="lista">${l.map(([p, d]) => `<li>${cara(p)}<div><b>${h(p.name)}</b><span class="mut">${h(d.saida)} até ${h(d.volta)}</span></div><button type="button" class="b s" data-a="alm-solta" data-id="${h(p.id)}">Liberar de novo</button></li>`).join('')}</ul>` : '<p class="mut">Ninguém marcou ainda.</p>'}`; };
   function pede(corrige) {
     if (dlg.open) return; if (pode() && !corrige) return entra(); const d = doc(), n = ja(), g = gestor(), cedo = n < ABRE || n >= FECHA, so = g ? '<button type="button" class="b" data-a="alm-livre">Entrar sem marcar</button>' : '', lista = g ? quemFoi() : '';
-    if (d && !corrige && !resta()) return abre(`<div class="cx"><h2>Seu almoço de hoje terminou</h2><p>Você marcou das ${h(d.saida)} às ${h(d.volta)}. O espaço abre de novo amanhã.</p>${g ? '' : `<p class="mut">Marcou errado? Peça ao ${h(chefe().name)} para liberar.</p>`}${lista}<div class="fim">${so}<button class="b p" data-a="fecha">Fechar</button></div></div>`);
-    if (cedo) return abre(`<div class="cx"><h2>O espaço do almoço está fechado</h2><p>Ele abre das ${ABRE} às ${FECHA}, só para quem está no horário de almoço.</p>${lista}<div class="fim">${so}<button class="b p" data-a="fecha">Fechar</button></div></div>`);
+    if (d && !corrige && !resta()) return abre(`<div class="cx"><h2>Seu almoço de hoje terminou</h2><p>Você marcou das ${h(d.saida)} às ${h(d.volta)}. O espaço abre de novo amanhã.</p>${g ? '' : `<p class="mut">Precisa entrar de novo? Peça ao ${h(chefe().name)} para autorizar.</p>`}${lista}<div class="fim">${so}<button class="b p" data-a="fecha">Fechar</button></div></div>`);
+    if (cedo) return abre(`<div class="cx"><h2>O espaço do almoço está fechado</h2><p>Ele abre das ${ABRE} às ${FECHA}, só para quem está no horário de almoço.</p>${g ? '' : `<p class="mut">Precisa entrar agora? Peça ao ${h(chefe().name)} para autorizar.</p>`}${lista}<div class="fim">${so}<button class="b p" data-a="fecha">Fechar</button></div></div>`);
     abre(`<form><h2>${corrige ? 'Corrigir o horário' : 'Hora do almoço'}</h2><p>Escreva os horários do seu ponto. O tempo aparece no alto da tela e, quando acabar, você volta para a sua mesa.</p><div class="tres" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))"><label class="c">Bati o ponto para sair<input type="time" name="saida" required min="${ABRE}" max="${FECHA}" value="${corrige && d ? d.saida : n}"></label><label class="c">Fim do almoço<input type="time" name="volta" required min="${ABRE}" max="${FECHA}" value="${corrige && d ? d.volta : hm(Math.min(min(n) + 60, min(FECHA)))}"></label></div><p class="mut">Uma vez por dia. Dá para corrigir nos primeiros 10 minutos. O ${h(chefe().name)} vê estes horários.</p>${fim(corrige ? 'Salvar' : 'Entrar', so)}</form>${lista}`, async x => {
       const a = min(x.saida), b = min(x.volta), ag = min(ja()), e = b <= a ? 'O fim precisa ser depois da saída.' : b - a < 15 ? 'O almoço precisa ter pelo menos 15 minutos.' : b - a > MAX ? 'O almoço pode ter no máximo 2 horas.' : x.saida < ABRE || x.volta > FECHA ? `O almoço vai das ${ABRE} às ${FECHA}.` : a > ag + 5 ? 'Você ainda não saiu para o almoço. Volte aqui quando bater o ponto.' : b <= ag ? 'Este horário já passou.' : '';
       if (e) { toast(e); return false; } if (!await grava('set', 'almoco/' + eu(), { dia: hoje(), saida: x.saida, volta: x.volta, at: corrige && d ? d.at : Date.now() }, true)) return false;
@@ -32,8 +46,10 @@ window.fazAlmoco = ({ S, h, P, eu, chefe, gestor, abre, dlg, fim, grava, toast, 
     if (mapa()) mapa().goTo(s.x, s.y); else Vivo.anda(s.x, s.y); meuSt({ st: 'livre', doing: '', x: s.x, y: s.y }, true); dentroJa = false; livre = false; if (diz) { toast(diz); [660, 520].forEach((f, i) => Mapa.tone(f, i * .25, .5)); }
   }
   function tique() {
-    if (!Vivo.ativo() || vendoComo()) { rel.hidden = true; return; } poe(); const dentro = la(), r = resta();
-    if (dentro && !pode()) { if (dentroJa) return sai('Seu almoço terminou. Bom trabalho! Estou levando você para a sua mesa.'); if (++forca > 2) { forca = 0; sai(''); } return; } forca = 0; dentroJa = dentro && pode();
+    if (!Vivo.ativo() || vendoComo()) { rel.hidden = true; return; } poe();
+    gasta(); const ps = passe(); if (tinha !== ps) { const era = tinha; tinha = ps; avisou = ''; if (ps && !gestor() && !noPasse().entrou && (era !== null || ls.get('passe') !== String(noPasse().at))) { ls.set('passe', noPasse().at); toast(`O ${chefe().name} autorizou sua entrada no almoço até ${dizAte(ps)}. Se sair, perde o acesso.`); Mapa.tone(660, 0, .3); } }
+     const dentro = la(), r = resta();
+    if (dentro && !pode()) { if (dentroJa) return sai('Seu tempo no almoço terminou. Bom trabalho! Estou levando você para a sua mesa.'); if (++forca > 2) { forca = 0; sai(''); } return; } forca = 0; dentroJa = dentro && pode();
     const ver = dentro && r > 0; rel.hidden = !ver; document.body.classList.toggle('no-almoco', dentro); if (!ver) return;
     const t = texto(), k = r < 3e5; if (rel.dataset.t !== t) { rel.dataset.t = t; rel.innerHTML = `<span>Almoço acaba em</span><b>${t}</b>`; rel.classList.toggle('acaba', k); document.querySelectorAll('.rel-al').forEach(e => { e.textContent = 'Almoço: ' + t; }); }
     const q = r < 6e4 ? '1' : k ? '5' : ''; if (q && avisou !== q) { avisou = q; toast(q === '1' ? 'Falta menos de 1 minuto para o fim do almoço.' : 'Faltam 5 minutos para o fim do almoço.'); Mapa.tone(660, 0, .3); }
@@ -109,10 +125,13 @@ window.fazAlmoco = ({ S, h, P, eu, chefe, gestor, abre, dlg, fim, grava, toast, 
   function jogar(q) { if (!pode()) return pede(); q === 'memoria' ? memoria(true) : q === 'siga' ? siga(true) : menu(q); }
 
   return {
-    pede, pode, tique, poe, chegou, dentro: () => pode() && la(), ativo: () => resta() > 0,
+    cartao, pede, pode, tique, poe, chegou, dentro: () => pode() && la(), ativo: () => resta() > 0,
     ponto: (t, a) => !pode() ? pede() : t === 'prato' ? prato() : t === 'papo' ? soltaChat() : jogar(t === 'jogo' ? a : ''),
     botoes: () => { const d = doc(); return [['prato', 'Escolher o prato'], ['jogos', 'Jogos'], ['papo', 'Papo do almoço'], ...(d && resta() && Date.now() - d.at < 59e4 ? [['corrige', 'Corrigir horário']] : []), ['sai', 'Sair do almoço']]; },
     faz: q => q === 'corrige' ? pede(true) : q === 'sai' ? sai('') : q === 'prato' ? prato() : q === 'papo' ? soltaChat() : jogar(''),
-    acoes: { 'alm-livre': () => { livre = true; dlg.close(); entra(); }, 'alm-solta': async b => { if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Liberar mesmo?'; return; } if (await grava('del', 'almoco/' + b.dataset.id, undefined, true)) { b.closest('li').remove(); toast('Liberado. A pessoa já pode marcar de novo.'); } } }
+    acoes: {
+      'passe-da': async b => { if (!gestor()) return; const i = b.dataset.id, m = +b.dataset.m, at = Math.max(min(ja()), falta((doc(i) || {}).volta) ? min(doc(i).volta) : 0), ate = m ? hm(Math.min(at + m, 1439)) : '23:59'; b.disabled = true; if (await grava('set', 'passe/' + i, { dia: hoje(), almoco: ate, at: Date.now() })) { dlg.close(); toast(`${P(i).name} pode entrar no almoço até ${dizAte(ate)}.`); } else b.disabled = false; },
+      'passe-tira': async b => { if (!gestor()) return; const i = b.dataset.id; if (await grava('del', 'passe/' + i)) { dlg.close(); toast(`Autorização de ${P(i).name} retirada.`); } },
+      'alm-livre': () => { livre = true; dlg.close(); entra(); }, 'alm-solta': async b => { if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Liberar mesmo?'; return; } if (await grava('del', 'almoco/' + b.dataset.id, undefined, true)) { b.closest('li').remove(); toast('Liberado. A pessoa já pode marcar de novo.'); } } }
   };
 };
