@@ -552,10 +552,19 @@ window.Mapa = {
     }
     function size() {
       vw = box.clientWidth; vh = box.clientHeight; dpr = Math.min(3, window.devicePixelRatio || 1);
-      const fit = Math.max(vw / (R.w * T), vh / (R.h * T)); z = Math.max(2, Math.min(3, fit)); z = Math.ceil(z * dpr) / dpr;
+      const fit = Math.max(vw / (R.w * T), vh / (R.h * T)), zb = Math.ceil(Math.max(2, Math.min(3, fit)) * dpr) / dpr, tudo = Math.min(vw / (R.w * T), vh / (R.h * T));
+      // zoom: 0 = perto (padrão) ... ZF.length - 1 = o mapa inteiro na tela
+      z = zl >= ZF.length - 1 ? tudo : Math.max(tudo, Math.round(zb * ZF[zl] * dpr * 4) / (dpr * 4)); box.classList.toggle('longe', z < zb * .8); box.classList.toggle('bemlonge', z < zb * .4); pinta();
       cv.width = vw * dpr; cv.height = vh * dpr; cv.style.width = vw + 'px'; cv.style.height = vh + 'px';
     }
-    const ro = new ResizeObserver(size); ro.observe(box); size();
+    // zoom: botões + e -, e o gesto de pinça do trackpad
+    const ZF = [1, .7, .5, 0]; let zl = Math.min(ZF.length - 1, Math.max(0, +localStorage.getItem('zoom-mapa') || 0)), pula = false;
+    const zm = document.createElement('div'); zm.className = 'zoom'; zm.innerHTML = '<button type="button" class="b s" aria-label="Aproximar">+</button><button type="button" class="b s" aria-label="Afastar e ver mais do mapa">−</button>'; box.append(zm);
+    function pinta() { zm.children[0].disabled = zl === 0; zm.children[1].disabled = zl === ZF.length - 1; }
+    function zoom(d) { const n = Math.min(ZF.length - 1, Math.max(0, zl + d)); if (n === zl) return; zl = n; localStorage.setItem('zoom-mapa', zl); pan = null; volta.hidden = true; pula = true; size(); }
+    zm.children[0].onclick = () => zoom(-1); zm.children[1].onclick = () => zoom(1);
+    let ultRoda = 0; const pinca = e => { if (!e.ctrlKey) return; e.preventDefault(); if (Date.now() - ultRoda < 250 || Math.abs(e.deltaY) < 2) return; ultRoda = Date.now(); zoom(e.deltaY > 0 ? 1 : -1); }; box.addEventListener('wheel', pinca, { passive: false });
+    const ro = new ResizeObserver(size); ro.observe(box);
 
     // energia: vale por pouco tempo, só para quem bebeu
     let bebe = null, turbo = null; const frente = o => [[o.bx, o.by + 1], [o.bx, o.by - 1], [o.bx - 1, o.by], [o.bx + 1, o.by]].find(([x, y]) => solid[y] && solid[y][x] === false) || [o.bx, o.by + 1];
@@ -574,6 +583,7 @@ window.Mapa = {
     let pan = null, seg = null, arrastou = 0;
     const volta = document.createElement('button'); volta.type = 'button'; volta.className = 'b g volta-cam'; volta.textContent = 'Voltar para mim'; volta.hidden = true; volta.onclick = () => solta(); box.append(volta);
     function solta() { pan = null; volta.hidden = true; }
+    size();
     const faixa = (v, ini, tam, tela, sobra) => tam + sobra <= tela ? ini + (tam - tela) / 2 : Math.max(ini, Math.min(ini + tam + sobra - tela, v));
     // a sobra embaixo deixa ver o que fica atrás do painel
     function leva(x, y) { const pb = box.querySelector('.painel'), so = pb ? pb.offsetHeight + 80 : 80; pan = { x: faixa(x, R.x * T * z, R.w * T * z, vw, 0), y: faixa(y, R.y * T * z, R.h * T * z, vh, so) }; volta.hidden = false; }
@@ -609,7 +619,7 @@ window.Mapa = {
       // câmera
       const x0 = R.x * T * z, y0 = R.y * T * z, mw = R.w * T * z, mh = R.h * T * z, fx = me ? me.x * T * z + 8 * z : mw / 2, fy = me ? me.y * T * z : mh / 2;
       const gx = x0 + (mw <= vw ? (mw - vw) / 2 : Math.max(0, Math.min(mw - vw, fx - x0 - vw / 2))), gy = y0 + (mh <= vh ? (mh - vh) / 2 : Math.max(0, Math.min(mh - vh, fy - y0 - vh / 2)));
-      const e = tick < 3 || still ? 1 : .12; if (pan) { cx = pan.x; cy = pan.y; } else { cx += (gx - cx) * e; cy += (gy - cy) * e; }
+      const e = tick < 3 || still || pula ? 1 : .12; pula = false; if (pan) { cx = pan.x; cy = pan.y; } else { cx += (gx - cx) * e; cy += (gy - cy) * e; }
       const ox = Math.round(cx * dpr) / dpr, oy = Math.round(cy * dpr) / dpr;
       g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = api.so ? '#1c294c' : '#8fd07a'; g.fillRect(0, 0, cv.width, cv.height);
       g.setTransform(z * dpr, 0, 0, z * dpr, -ox * dpr, -oy * dpr); g.imageSmoothingEnabled = false; const sx = Math.max(R.x * T, Math.floor(ox / z) - 1), sy = Math.max(R.y * T, Math.floor(oy / z) - 1), sw = Math.min((R.x + R.w) * T - sx, Math.ceil(vw / z) + 3), sh = Math.min((R.y + R.h) * T - sy, Math.ceil(vh / z) + 3); if (sw > 0 && sh > 0) g.drawImage(bg, sx, sy, sw, sh, sx, sy, sw, sh);
@@ -655,7 +665,7 @@ window.Mapa = {
     const kd = e => { const k = K[e.key]; if (k && !typing(e)) { e.preventDefault(); const a = act.get(api.me()); if (api.saiu && a) api.saiu(Math.round(a.x), Math.round(a.y), true); solta(); keys.add(k); } }, ku = e => keys.delete(K[e.key]), bl = () => keys.clear();
     addEventListener('keydown', kd); addEventListener('keyup', ku); addEventListener('blur', bl);
     frame();
-    return { goTo, party, pos(id) { const a = act.get(id); return a && { x: Math.round(a.x), y: Math.round(a.y), indo: a.way.length > 0 }; }, setor(x, y) { goTo(x, y); }, go(id) { const a = act.get(id); if (a) goTo(Math.round(a.x) + 1, Math.round(a.y)); }, stop() { on = false; cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('pointermove', pm); removeEventListener('pointerup', pu); removeEventListener('pointercancel', pu); removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('blur', bl); } };
+    return { goTo, party, pos(id) { const a = act.get(id); return a && { x: Math.round(a.x), y: Math.round(a.y), indo: a.way.length > 0 }; }, setor(x, y) { goTo(x, y); }, go(id) { const a = act.get(id); if (!a) return false; const x = Math.round(a.x), y = Math.round(a.y), v = [[x, y + 1], [x + 1, y], [x - 1, y], [x, y - 1], [x + 1, y + 1], [x - 1, y + 1]].find(([i, j]) => solid[j] && solid[j][i] === false) || [x, y]; goTo(...v); return true; }, zoom, stop() { on = false; cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('pointermove', pm); removeEventListener('pointerup', pu); removeEventListener('pointercancel', pu); removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('blur', bl); } };
   }
 };
 })();

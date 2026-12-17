@@ -301,3 +301,8 @@ body:has(#chat) #toast{bottom:auto;top:12px}
 .c-foco{background:#fff3cf;border-bottom:2px solid var(--gold);padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}.c-foco p{flex:1 1 260px}
 .e-resp input{width:24px;height:24px}.e-resp .ok b{text-decoration:line-through;color:var(--mut)}
 @media(max-width:700px){#relogio{padding:2px 8px;gap:6px}#topo #relogio span{display:none}#relogio b{font-size:26px}#topo:has(#relogio:not([hidden])){grid-template-columns:minmax(0,1fr) auto auto}#topo.simples:has(#relogio:not([hidden])){grid-template-columns:minmax(0,1fr) auto}#topo.simples:has(#relogio:not([hidden])) span:not(#relogio span){display:none}}
+/* zoom do mapa */
+.zoom{position:absolute;left:12px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;z-index:3}.zoom .b{width:44px;height:44px;padding:0;font:600 24px/1 sans-serif;justify-content:center}.zoom .b:disabled{opacity:1;background:#e3e7f0;color:#9aa3b8;cursor:default}
+.mapa.longe .nome{font-size:12px;padding:2px 6px}.mapa.longe .nome small{display:none}.mapa.longe .sala{font-size:11px}.mapa.bemlonge .sala{display:none}
+body:has(#lousa) .mapa .zoom{visibility:hidden}
+@media(max-width:700px){.zoom{left:auto;right:8px;top:38%;transform:none}.zoom .b{width:40px;height:40px}}
