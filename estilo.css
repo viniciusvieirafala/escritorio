@@ -311,6 +311,6 @@ body:has(#lousa) .mapa .zoom{visibility:hidden}
 #r-chat header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 6px 6px 12px;border-bottom:2px solid var(--ink)}#r-chat header .b{min-width:36px;font-size:20px;padding:0 8px}
 .r-msgs{flex:1;overflow:auto;padding:8px 12px;display:flex;flex-direction:column;gap:6px;min-height:80px}.r-msgs p{margin:0;font-size:15px;overflow-wrap:anywhere}.r-msgs b{display:block;font-size:13px;color:#3f4d78}.r-msgs p.eu b{color:#1f7a45}
 #r-chat form{display:flex;gap:6px;padding:8px;border-top:2px solid var(--line)}#r-chat .inp{flex:1;min-width:0}
-#vivo .v-bar [data-v=minbar]{font-size:22px;min-width:44px;justify-content:center}
+#vivo .v-bar [data-v=minbar]{font-size:22px;min-width:44px;justify-content:center;order:99;margin-left:auto}
 /* câmeras: arrastar */
 #vivo .v-gente figure{cursor:grab;touch-action:none}#vivo .v-gente figure.anda{cursor:grabbing;z-index:5;opacity:.85;box-shadow:0 6px 18px rgba(0,0,0,.35)}#vivo.ampla .v-gente figure{cursor:default}#vivo .v-gente[hidden]{display:none}

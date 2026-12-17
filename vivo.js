@@ -336,7 +336,7 @@ window.Vivo = (() => {
       let x = [...tiles.children].find(c => c.dataset.u === u); if (!x) { x = el('figure'); x.dataset.u = u; const vd = el('video'); vd.autoplay = vd.playsInline = vd.muted = true; x.append(vd, el('canvas'), el('figcaption')); if (!euVisita() && visita(u)) { const b = el('button', 'b s', 'Tirar'); b.dataset.v = 'barra'; b.dataset.u = u; x.append(b); } tiles.append(x); }
       const p = pares.get(u), q = u === eu ? { mic: !!micT, cam: !!camT, tela: !!telaT } : vivos.get(u) || {}, fx = u === eu ? video() : p.video, vd = x.children[0], ver = !!fx && (q.cam || q.tela);
       if (ver && (!vd.srcObject || vd.srcObject.getVideoTracks()[0] !== fx)) { vd.srcObject = new MediaStream([fx]); vd.play().catch(() => { }); } if (!ver && vd.srcObject) vd.srcObject = null;
-      vd.hidden = !ver; x.children[1].hidden = ver; x.classList.toggle('espelho', u === eu && !telaT && !(camF && window.Fundo && !Fundo.espelha())); x.classList.toggle('mostra', !!q.tela);
+      vd.hidden = !ver; x.children[1].hidden = ver; x.classList.remove('espelho'); x.classList.toggle('mostra', !!q.tela);
       if (!ver) { const c = x.children[1], s = Mapa.sprite(boneco(g(u))); if (c.s !== s) { c.s = s; c.width = c.height = 20; c.getContext('2d').drawImage(s, 0, 0, 20, 20, 0, 0, 20, 20); } }
       x.children[2].textContent = (u === eu ? 'Você' : nome(u)) + (ld === u ? ', líder' : '') + (q.mic ? '' : ' (sem som)');
     });
