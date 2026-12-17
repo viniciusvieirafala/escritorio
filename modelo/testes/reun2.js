@@ -1,0 +1,20 @@
+const {chromium}=require('playwright-core');const D=__dirname+'/';setTimeout(()=>{console.log('TEMPO');process.exit(1)},260000);
+(async()=>{const br=await chromium.launch({channel:'chrome',headless:true,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});let ruim=0;
+const ok=async(p,f,n,a,t=60)=>{let r=false;for(let i=0;i<t&&!r;i++){r=await p.evaluate(f,a).catch(()=>false);if(!r)await p.waitForTimeout(250)}if(!r)ruim++;console.log(r?'OK   ':'FALHA',n,typeof r==='string'?r:'');return r};
+const ab=async(n,vp)=>{const c=await br.newContext({viewport:vp||{width:1280,height:800},permissions:['camera','microphone']});const p=await c.newPage();p.on('pageerror',e=>{ruim++;console.log('ERRO',n,e.message)});await p.goto('http://localhost:8932/',{waitUntil:'domcontentloaded'});await p.fill('[name=email]',n+'@loja.test');await p.fill('[name=senha]','teste-'+n+'-1');await p.click('form button');await p.waitForSelector('.mapa canvas');await p.waitForTimeout(900);await p.evaluate(()=>dlg.open&&dlg.close());return p};
+const vai=async(p,x,y)=>{await p.evaluate(([x,y])=>mapa.goTo(x,y),[x,y]);await ok(p,([x,y])=>{const a=mapa.pos(eu());return a&&!a.indo&&a.x===x&&a.y===y},'chegou '+x+','+y,[x,y],120)};
+const quem=p=>p.evaluate(()=>[...Vivo._.pares.values()].filter(q=>q.ok).map(q=>q.u).length);
+const o=await ab('orlando'),r=await ab('raquel'),g=await ab('grazi');
+// E) chat da reunião
+await o.evaluate(()=>Vivo.sentar('casa'));await r.evaluate(()=>Vivo.sentar('casa'));
+await ok(o,()=>!!document.querySelector('#vivo [data-v=rchat]'),'botao Chat na reuniao');await ok(g,()=>!document.querySelector('#vivo [data-v=rchat]'),'quem nao sentou nao tem o chat');
+await ok(r,()=>!!document.querySelector('#vivo [data-v=rchat]'),'Raquel sentou');await o.waitForTimeout(800);
+await o.click('#vivo [data-v=rchat]');await o.fill('#r-chat input','Link da proposta: https://exemplo.com/p');await o.press('#r-chat input','Enter');
+await ok(r,()=>/Chat \(1\)/.test(document.querySelector('#vivo').innerText),'Raquel ve Chat (1)');
+await r.click('#vivo [data-v=rchat]');await ok(r,()=>/Orlando\s*Link da proposta/.test(document.querySelector('#r-chat').innerText),'Raquel le a mensagem');
+await r.fill('#r-chat input','Recebi!');await r.click('#r-chat .b.p');await ok(o,()=>/Raquel\s*Recebi!/.test(document.querySelector('#r-chat').innerText),'Orlando le a resposta');
+await ok(g,()=>!document.querySelector('#r-chat')||document.querySelector('#r-chat').hidden,'Grazi fora da sala nao recebe');
+await o.screenshot({path:D+'r-chat.png'});
+await r.click('#vivo [data-v=levanta]');await ok(r,()=>document.querySelector('#r-chat').hidden,'levantou: chat some');
+const m=await ab('lu',{width:390,height:780});await m.click('#vivo [data-v=sentar]');await ok(m,()=>!!document.querySelector('#vivo [data-v=rchat]'),'celular: Chat na reuniao',null,80);await m.click('#vivo [data-v=rchat]');await m.waitForTimeout(400);await m.screenshot({path:D+'r-cel.png'});
+console.log('RUINS',ruim);process.exit(0)})().catch(e=>{console.log('PAROU',e.message.slice(0,500));process.exit(1)});
