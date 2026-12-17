@@ -306,3 +306,11 @@ body:has(#chat) #toast{bottom:auto;top:12px}
 .mapa.longe .nome{font-size:12px;padding:2px 6px}.mapa.longe .nome small{display:none}.mapa.longe .sala{font-size:11px}.mapa.bemlonge .sala{display:none}
 body:has(#lousa) .mapa .zoom{visibility:hidden}
 @media(max-width:700px){.zoom{left:auto;right:8px;top:38%;transform:none}.zoom .b{width:40px;height:40px}}
+/* chat escrito da reunião */
+#r-chat{position:fixed;bottom:150px;width:min(330px,calc(100vw - 16px));max-height:min(50vh,420px);display:flex;flex-direction:column;background:#fff;border:3px solid var(--ink);z-index:42;box-shadow:4px 4px 0 rgba(22,33,62,.25)}#r-chat[hidden]{display:none}
+#r-chat header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 6px 6px 12px;border-bottom:2px solid var(--ink)}#r-chat header .b{min-width:36px;font-size:20px;padding:0 8px}
+.r-msgs{flex:1;overflow:auto;padding:8px 12px;display:flex;flex-direction:column;gap:6px;min-height:80px}.r-msgs p{margin:0;font-size:15px;overflow-wrap:anywhere}.r-msgs b{display:block;font-size:13px;color:#3f4d78}.r-msgs p.eu b{color:#1f7a45}
+#r-chat form{display:flex;gap:6px;padding:8px;border-top:2px solid var(--line)}#r-chat .inp{flex:1;min-width:0}
+#vivo .v-bar [data-v=minbar]{font-size:22px;min-width:44px;justify-content:center}
+/* câmeras: arrastar */
+#vivo .v-gente figure{cursor:grab;touch-action:none}#vivo .v-gente figure.anda{cursor:grabbing;z-index:5;opacity:.85;box-shadow:0 6px 18px rgba(0,0,0,.35)}#vivo.ampla .v-gente figure{cursor:default}#vivo .v-gente[hidden]{display:none}
